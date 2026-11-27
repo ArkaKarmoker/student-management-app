@@ -6,7 +6,6 @@ export default function StudentList({
   totalCount,
   searchQuery,
   selectedDepartment = '',
-  editingId,
   onEditStudent,
   onDeleteStudent,
   onLoadSampleData,
@@ -110,29 +109,19 @@ export default function StudentList({
 
           <tbody className="block divide-y divide-slate-200 space-y-3 p-3 md:table-row-group md:space-y-0 md:p-0">
             {students.map((student) => {
-              const isBeingEdited = editingId === student.id
               const badgeStyle =
                 DEPARTMENT_BADGE_STYLES[student.department] || DEFAULT_BADGE_STYLE
 
               return (
                 <tr
                   key={student.id}
-                  className={`block rounded-xl border p-4 transition md:table-row md:rounded-none md:border-0 md:p-0 ${
-                    isBeingEdited
-                      ? 'border-blue-300 bg-blue-50/60'
-                      : 'border-slate-200/90 bg-white hover:bg-slate-50/70'
-                  }`}
+                  className="block rounded-xl border border-slate-200/90 bg-white p-4 transition hover:bg-slate-50/70 md:table-row md:rounded-none md:border-0 md:p-0"
                 >
                   {/* Student Name */}
                   <td className="block pb-2.5 md:table-cell md:px-4 md:py-3.5">
-                    <div>
-                      <p className="text-sm leading-snug font-semibold text-slate-900 md:whitespace-nowrap">
-                        {student.name}
-                      </p>
-                      {isBeingEdited && (
-                        <span className="text-xs font-medium text-blue-600">Editing now</span>
-                      )}
-                    </div>
+                    <p className="text-sm leading-snug font-semibold text-slate-900 md:whitespace-nowrap">
+                      {student.name}
+                    </p>
                   </td>
 
                   {/* Email */}

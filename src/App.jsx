@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { CheckCircle2, Info, RotateCcw, Trash2, X } from 'lucide-react'
 import DeleteConfirmModal from './components/DeleteConfirmModal'
+import EditStudentModal from './components/EditStudentModal'
 import HeaderStats from './components/HeaderStats'
 import SearchBar from './components/SearchBar'
 import StudentForm from './components/StudentForm'
@@ -69,22 +70,7 @@ export default function App() {
   const uniqueStudentDepartments = [...new Set(students.map((student) => student.department))]
   const activeDepartments = uniqueStudentDepartments.length
 
-  function handleSaveStudent(studentValues) {
-    if (editingStudent) {
-      setStudents((prev) =>
-        prev.map((student) =>
-          student.id === editingStudent.id ? { ...student, ...studentValues } : student,
-        ),
-      )
-      setEditingStudent(null)
-      setNotification({
-        tone: 'info',
-        message: `Updated ${studentValues.name}'s information.`,
-        undoData: null,
-      })
-      return
-    }
-
+  function handleAddStudent(studentValues) {
     const newStudent = {
       id: createStudentId(),
       ...studentValues,
@@ -93,6 +79,22 @@ export default function App() {
     setNotification({
       tone: 'success',
       message: `Added ${newStudent.name} to the student list.`,
+      undoData: null,
+    })
+  }
+
+  function handleUpdateStudent(studentValues) {
+    if (!editingStudent) return
+
+    setStudents((prev) =>
+      prev.map((student) =>
+        student.id === editingStudent.id ? { ...student, ...studentValues } : student,
+      ),
+    )
+    setEditingStudent(null)
+    setNotification({
+      tone: 'info',
+      message: `Updated ${studentValues.name}'s information.`,
       undoData: null,
     })
   }
@@ -149,13 +151,6 @@ export default function App() {
       message: `Restored ${restoredStudent.name}.`,
       undoData: null,
     })
-  }
-
-  function handleSelectEdit(student) {
-    setEditingStudent(student)
-    if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
-      window.scrollTo({ top: 0, behavior: 'smooth' })
-    }
   }
 
   function handleLoadSampleData() {
@@ -222,11 +217,8 @@ export default function App() {
         <main className="flex flex-col gap-6 xl:flex-row xl:items-start">
           <div className="w-full xl:w-[340px] xl:shrink-0 xl:sticky xl:top-6">
             <StudentForm
-              key={editingStudent ? editingStudent.id : 'create'}
-              editingStudent={editingStudent}
               existingStudents={students}
-              onSaveStudent={handleSaveStudent}
-              onCancelEdit={() => setEditingStudent(null)}
+              onAddStudent={handleAddStudent}
             />
           </div>
 
@@ -246,14 +238,23 @@ export default function App() {
               totalCount={students.length}
               searchQuery={searchQuery}
               selectedDepartment={selectedDepartment}
-              editingId={editingStudent?.id ?? null}
-              onEditStudent={handleSelectEdit}
+              onEditStudent={setEditingStudent}
               onDeleteStudent={handleRequestDelete}
               onLoadSampleData={handleLoadSampleData}
             />
           </div>
         </main>
       </div>
+
+      {editingStudent && (
+        <EditStudentModal
+          key={editingStudent.id}
+          student={editingStudent}
+          existingStudents={students}
+          onUpdateStudent={handleUpdateStudent}
+          onClose={() => setEditingStudent(null)}
+        />
+      )}
 
       <DeleteConfirmModal
         student={studentPendingDelete}

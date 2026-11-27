@@ -96,6 +96,7 @@ export default function DropdownSelect({
     if (event.key === 'Escape') {
       if (isOpen) {
         event.preventDefault()
+        event.stopPropagation()
         closeMenu()
       }
       return
