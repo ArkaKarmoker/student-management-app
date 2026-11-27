@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Check, PencilLine, X } from 'lucide-react'
+import { Check, X } from 'lucide-react'
 import {
   DEFAULT_DOT_STYLE,
   DEPARTMENT_DOT_STYLES,
@@ -98,25 +98,19 @@ export default function EditStudentModal({
         className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl"
       >
         <div className="mb-5 flex items-start justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
-              <PencilLine className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <div>
-              <h2 id="edit-modal-title" className="text-lg font-semibold text-slate-900">
-                Edit Student
-              </h2>
-              <p className="text-xs text-slate-500">
-                Update information for{' '}
-                <span className="font-medium text-slate-700">{student.name}</span>.
-              </p>
-            </div>
+          <div>
+            <h2 id="edit-modal-title" className="text-lg font-semibold text-slate-900">
+              Edit Student
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-500">
+              Update information for <span className="font-medium text-slate-700">{student.name}</span>.
+            </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close edit modal"
-            className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
