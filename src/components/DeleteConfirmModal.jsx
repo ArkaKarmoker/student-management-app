@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { Trash2, X } from 'lucide-react'
 
 export default function DeleteConfirmModal({ student, onConfirm, onCancel }) {
   useEffect(() => {
@@ -45,15 +46,17 @@ export default function DeleteConfirmModal({ student, onConfirm, onCancel }) {
             type="button"
             autoFocus
             onClick={onCancel}
-            className="cursor-pointer rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none"
+            className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium whitespace-nowrap text-slate-700 transition hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none"
           >
+            <X className="h-4 w-4 shrink-0" aria-hidden="true" />
             Cancel
           </button>
           <button
             type="button"
             onClick={onConfirm}
-            className="cursor-pointer rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow-2xs transition hover:bg-red-700 focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2 focus-visible:outline-none"
+            className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold whitespace-nowrap text-white shadow-2xs transition hover:bg-red-700 focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2 focus-visible:outline-none"
           >
+            <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />
             Delete
           </button>
         </div>
