@@ -152,7 +152,7 @@ describe('Student Management App', () => {
     // Clicking Delete opens confirmation modal first without deleting yet
     await user.click(screen.getByRole('button', { name: /delete kamal hossain/i }))
     const cancelDialog = screen.getByRole('dialog')
-    expect(within(cancelDialog).getByText(/delete student\?/i)).toBeInTheDocument()
+    expect(within(cancelDialog).getByText(/^delete student$/i)).toBeInTheDocument()
     expect(screen.getByTestId('total-students-count')).toHaveTextContent('2')
 
     // Cancelling modal keeps student intact
