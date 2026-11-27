@@ -14,6 +14,7 @@ A clean, responsive **Student Management Application** built with **React 19**, 
 - **Responsive Design:** Desktop table layout (`>= 768px`) that cleanly adapts into stacked cards on mobile screens (`< 768px`).
 
 ### Bonus Features Included
+- **Multi-Row Selection & Bulk Delete:** Select multiple rows (with `Shift+Click` range support and filter-aware **Select All** indeterminate checkbox) to remove multiple students at once with confirmation and full batch **Undo**.
 - **Sortable Table Columns:** Clickable column headers (**Student Name**, **Email**, **Phone**, **Department**) with ascending/descending sorting indicators.
 - **Department Filtering:** Filter students by department alongside real-time name search (works independently or combined) with one-click filter reset.
 - **Edit Student Modal:** Update any existing student's name, email, phone number, or department in a focused modal dialog without losing scroll position or form drafts.

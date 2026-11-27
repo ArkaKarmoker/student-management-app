@@ -442,4 +442,60 @@ describe('Student Management App', () => {
       'Emily Davis', // Software Engineering
     ])
   })
+
+  it('supports multi-row selection, select-all scoped to visible filter, bulk delete confirmation, and bulk Undo', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+
+    await user.click(screen.getByRole('button', { name: /load sample students/i }))
+    expect(screen.getByTestId('total-students-count')).toHaveTextContent('4')
+
+    const selectAllCheckbox = screen.getByRole('checkbox', { name: /select all students/i })
+    expect(selectAllCheckbox).not.toBeChecked()
+    expect(selectAllCheckbox.indeterminate).toBe(false)
+
+    // Select 2 individual rows -> indeterminate header checkbox + bulk action bar
+    await user.click(screen.getByRole('checkbox', { name: /select john doe/i }))
+    await user.click(screen.getByRole('checkbox', { name: /select emily davis/i }))
+
+    expect(selectAllCheckbox.indeterminate).toBe(true)
+    expect(screen.getByText(/2 students selected/i)).toBeInTheDocument()
+
+    // Clear selection resets checkboxes and hides bulk bar
+    await user.click(screen.getByRole('button', { name: /clear selection/i }))
+    expect(screen.queryByRole('region', { name: /bulk selection actions/i })).not.toBeInTheDocument()
+    expect(selectAllCheckbox.indeterminate).toBe(false)
+
+    // Filter by search ("J" matches John Doe, Jane Smith, Michael Johnson = 3 visible) & Select All visible
+    const searchInput = screen.getByRole('searchbox', { name: /search students by name/i })
+    await user.type(searchInput, 'j')
+    await user.click(selectAllCheckbox)
+
+    expect(selectAllCheckbox).toBeChecked()
+    expect(screen.getByText(/3 students selected/i)).toBeInTheDocument()
+
+    // Clear search -> Emily Davis was hidden so she remains unselected (3 of 4 selected)
+    await user.click(screen.getByRole('button', { name: /clear search input/i }))
+    expect(screen.getByRole('checkbox', { name: /select emily davis/i })).not.toBeChecked()
+
+    // Trigger Bulk Delete -> confirm plural modal -> verify 3 removed & 1 remaining
+    await user.click(screen.getByRole('button', { name: /delete selected \(3\)/i }))
+    const bulkDialog = screen.getByRole('dialog')
+    expect(within(bulkDialog).getByText(/^delete students$/i)).toBeInTheDocument()
+    expect(within(bulkDialog).getByText(/3 selected students/i)).toBeInTheDocument()
+
+    await user.click(within(bulkDialog).getByRole('button', { name: /^delete$/i }))
+
+    expect(screen.getByTestId('total-students-count')).toHaveTextContent('1')
+    expect(screen.getByText('Emily Davis')).toBeInTheDocument()
+    expect(screen.queryByText('John Doe')).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: /bulk selection actions/i })).not.toBeInTheDocument()
+
+    // Bulk Undo restores all 3 deleted students in place
+    await user.click(screen.getByRole('button', { name: /undo/i }))
+    expect(screen.getByTestId('total-students-count')).toHaveTextContent('4')
+    expect(screen.getByText('John Doe')).toBeInTheDocument()
+    expect(screen.getByText('Jane Smith')).toBeInTheDocument()
+    expect(screen.getByText('Michael Johnson')).toBeInTheDocument()
+  })
 })

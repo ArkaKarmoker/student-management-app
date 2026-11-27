@@ -1,9 +1,11 @@
 import { useEffect } from 'react'
 import { Trash2, X } from 'lucide-react'
 
-export default function DeleteConfirmModal({ student, onConfirm, onCancel }) {
+export default function DeleteConfirmModal({ students = [], onConfirm, onCancel }) {
+  const count = students.length
+
   useEffect(() => {
-    if (!student) return undefined
+    if (count === 0) return undefined
 
     function handleKeyDown(event) {
       if (event.key === 'Escape') {
@@ -16,9 +18,11 @@ export default function DeleteConfirmModal({ student, onConfirm, onCancel }) {
     return () => {
       document.removeEventListener('keydown', handleKeyDown)
     }
-  }, [student, onCancel])
+  }, [count, onCancel])
 
-  if (!student) return null
+  if (count === 0) return null
+
+  const isBulk = count > 1
 
   return (
     <div
@@ -34,11 +38,20 @@ export default function DeleteConfirmModal({ student, onConfirm, onCancel }) {
         className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-xl"
       >
         <h2 id="delete-modal-title" className="text-base font-semibold text-slate-900">
-          Delete Student
+          {isBulk ? 'Delete Students' : 'Delete Student'}
         </h2>
         <p id="delete-modal-description" className="mt-1.5 text-sm leading-relaxed text-slate-600">
-          Are you sure you want to remove{' '}
-          <span className="font-medium text-slate-900">{student.name}</span>?
+          {isBulk ? (
+            <>
+              Are you sure you want to remove{' '}
+              <span className="font-medium text-slate-900">{count} selected students</span>?
+            </>
+          ) : (
+            <>
+              Are you sure you want to remove{' '}
+              <span className="font-medium text-slate-900">{students[0].name}</span>?
+            </>
+          )}
         </p>
 
         <div className="mt-6 flex items-center justify-end gap-2.5">

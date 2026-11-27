@@ -34,8 +34,10 @@ export default function App() {
   const [students, setStudents] = useState(() => loadStoredStudents(STORAGE_KEY))
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedDepartment, setSelectedDepartment] = useState('')
+  const [selectedIds, setSelectedIds] = useState([])
+  const [lastClickedId, setLastClickedId] = useState(null)
   const [editingStudent, setEditingStudent] = useState(null)
-  const [studentPendingDelete, setStudentPendingDelete] = useState(null)
+  const [pendingDeleteStudents, setPendingDeleteStudents] = useState([])
   const [notification, setNotification] = useState(null)
 
   // Save student records in LocalStorage whenever the list changes
@@ -55,6 +57,9 @@ export default function App() {
     }, 5000)
     return () => clearTimeout(timerId)
   }, [notification])
+
+  const existingIdSet = new Set(students.map((student) => student.id))
+  const activeSelectedIds = selectedIds.filter((id) => existingIdSet.has(id))
 
   const normalizedQuery = searchQuery.trim().toLowerCase()
   const filteredStudents = students.filter((student) => {
@@ -99,56 +104,130 @@ export default function App() {
     })
   }
 
+  function handleToggleSelect(studentId, isShiftClick = false, orderedVisibleIds = []) {
+    setSelectedIds((prev) => {
+      const validPrev = prev.filter((id) => existingIdSet.has(id))
+      const isCurrentlySelected = validPrev.includes(studentId)
+
+      if (isShiftClick && lastClickedId && orderedVisibleIds.length > 0) {
+        const startIdx = orderedVisibleIds.indexOf(lastClickedId)
+        const endIdx = orderedVisibleIds.indexOf(studentId)
+
+        if (startIdx !== -1 && endIdx !== -1) {
+          const [from, to] = startIdx < endIdx ? [startIdx, endIdx] : [endIdx, startIdx]
+          const rangeIds = orderedVisibleIds.slice(from, to + 1)
+
+          if (isCurrentlySelected) {
+            const removeSet = new Set(rangeIds)
+            return validPrev.filter((id) => !removeSet.has(id))
+          }
+          return [...new Set([...validPrev, ...rangeIds])]
+        }
+      }
+
+      if (isCurrentlySelected) {
+        return validPrev.filter((id) => id !== studentId)
+      }
+      return [...validPrev, studentId]
+    })
+    setLastClickedId(studentId)
+  }
+
+  function handleToggleSelectAllVisible(visibleIds) {
+    if (visibleIds.length === 0) return
+
+    setSelectedIds((prev) => {
+      const validPrev = prev.filter((id) => existingIdSet.has(id))
+      const prevSet = new Set(validPrev)
+      const allVisibleSelected = visibleIds.every((id) => prevSet.has(id))
+
+      if (allVisibleSelected) {
+        const visibleSet = new Set(visibleIds)
+        return validPrev.filter((id) => !visibleSet.has(id))
+      }
+      return [...new Set([...validPrev, ...visibleIds])]
+    })
+  }
+
+  function handleClearSelection() {
+    setSelectedIds([])
+    setLastClickedId(null)
+  }
+
   function handleRequestDelete(studentId) {
     const target = students.find((student) => student.id === studentId)
     if (target) {
-      setStudentPendingDelete(target)
+      setPendingDeleteStudents([target])
+    }
+  }
+
+  function handleRequestBulkDelete() {
+    if (activeSelectedIds.length === 0) return
+    const selectedSet = new Set(activeSelectedIds)
+    const targets = students.filter((student) => selectedSet.has(student.id))
+    if (targets.length > 0) {
+      setPendingDeleteStudents(targets)
     }
   }
 
   function handleConfirmDelete() {
-    if (!studentPendingDelete) return
+    if (pendingDeleteStudents.length === 0) return
 
-    const studentId = studentPendingDelete.id
-    const targetIndex = students.findIndex((student) => student.id === studentId)
-    setStudentPendingDelete(null)
+    const deleteIdSet = new Set(pendingDeleteStudents.map((student) => student.id))
+    const removedEntries = students
+      .map((student, index) => ({ student, index }))
+      .filter(({ student }) => deleteIdSet.has(student.id))
 
-    if (targetIndex === -1) return
+    setPendingDeleteStudents([])
+    if (removedEntries.length === 0) return
 
-    const removedStudent = students[targetIndex]
-    setStudents((prev) => prev.filter((student) => student.id !== studentId))
+    setStudents((prev) => prev.filter((student) => !deleteIdSet.has(student.id)))
+    setSelectedIds((prev) => prev.filter((id) => !deleteIdSet.has(id)))
 
-    if (editingStudent?.id === studentId) {
+    if (editingStudent && deleteIdSet.has(editingStudent.id)) {
       setEditingStudent(null)
     }
 
+    const removedCount = removedEntries.length
     setNotification({
       tone: 'danger',
-      message: `Removed ${removedStudent.name}.`,
-      undoData: { student: removedStudent, index: targetIndex },
+      message:
+        removedCount === 1
+          ? `Removed ${removedEntries[0].student.name}.`
+          : `Removed ${removedCount} students.`,
+      undoData: { entries: removedEntries },
     })
   }
 
   function handleUndoDelete() {
-    if (!notification?.undoData) return
+    if (!notification?.undoData?.entries?.length) return
 
-    const { student: restoredStudent, index } = notification.undoData
+    const { entries } = notification.undoData
+    const sortedEntries = [...entries].sort((a, b) => a.index - b.index)
+
     setStudents((prev) => {
-      const emailTaken = prev.some(
-        (item) =>
-          item.id === restoredStudent.id ||
-          item.email.toLowerCase() === restoredStudent.email.toLowerCase(),
-      )
-      if (emailTaken) return prev
-
       const next = [...prev]
-      const insertAt = Math.min(index, next.length)
-      next.splice(insertAt, 0, restoredStudent)
+      for (const { student: restoredStudent, index } of sortedEntries) {
+        const alreadyExists = next.some(
+          (item) =>
+            item.id === restoredStudent.id ||
+            item.email.toLowerCase() === restoredStudent.email.toLowerCase(),
+        )
+        if (!alreadyExists) {
+          const insertAt = Math.min(index, next.length)
+          next.splice(insertAt, 0, restoredStudent)
+        }
+      }
       return next
     })
+
+    const restoredCount = sortedEntries.length
     setNotification({
       tone: 'success',
-      message: `Restored ${restoredStudent.name}.`,
+      message:
+        restoredCount === 1
+          ? `Restored ${sortedEntries[0].student.name}.`
+          : `Restored ${restoredCount} students.`,
       undoData: null,
     })
   }
@@ -238,6 +317,11 @@ export default function App() {
               totalCount={students.length}
               searchQuery={searchQuery}
               selectedDepartment={selectedDepartment}
+              selectedIds={activeSelectedIds}
+              onToggleSelect={handleToggleSelect}
+              onToggleSelectAllVisible={handleToggleSelectAllVisible}
+              onClearSelection={handleClearSelection}
+              onBulkDelete={handleRequestBulkDelete}
               onEditStudent={setEditingStudent}
               onDeleteStudent={handleRequestDelete}
               onLoadSampleData={handleLoadSampleData}
@@ -257,9 +341,9 @@ export default function App() {
       )}
 
       <DeleteConfirmModal
-        student={studentPendingDelete}
+        students={pendingDeleteStudents}
         onConfirm={handleConfirmDelete}
-        onCancel={() => setStudentPendingDelete(null)}
+        onCancel={() => setPendingDeleteStudents([])}
       />
     </div>
   )

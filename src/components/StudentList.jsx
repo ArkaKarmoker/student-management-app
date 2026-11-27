@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   ChevronDown,
   ChevronsUpDown,
@@ -10,14 +10,15 @@ import {
   Sparkles,
   Trash2,
   Users,
+  X,
 } from 'lucide-react'
 import { DEFAULT_BADGE_STYLE, DEPARTMENT_BADGE_STYLES } from '../constants/departments'
 
 const SORTABLE_COLUMNS = [
-  { key: 'name', label: 'Student Name', paddingClass: 'px-4 py-3.5' },
-  { key: 'email', label: 'Email', paddingClass: 'px-3.5 py-3.5' },
-  { key: 'phone', label: 'Phone', paddingClass: 'px-3.5 py-3.5' },
-  { key: 'department', label: 'Department', paddingClass: 'px-3.5 py-3.5' },
+  { key: 'name', label: 'Student Name', paddingClass: 'px-3 py-3.5' },
+  { key: 'email', label: 'Email', paddingClass: 'px-3 py-3.5' },
+  { key: 'phone', label: 'Phone', paddingClass: 'px-3 py-3.5' },
+  { key: 'department', label: 'Department', paddingClass: 'px-3 py-3.5' },
 ]
 
 export default function StudentList({
@@ -25,11 +26,29 @@ export default function StudentList({
   totalCount,
   searchQuery,
   selectedDepartment = '',
+  selectedIds = [],
+  onToggleSelect,
+  onToggleSelectAllVisible,
+  onClearSelection,
+  onBulkDelete,
   onEditStudent,
   onDeleteStudent,
   onLoadSampleData,
 }) {
   const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' })
+  const selectAllCheckboxRef = useRef(null)
+
+  const selectedIdSet = new Set(selectedIds)
+  const visibleIds = students.map((student) => student.id)
+  const visibleSelectedCount = visibleIds.filter((id) => selectedIdSet.has(id)).length
+  const allVisibleSelected = students.length > 0 && visibleSelectedCount === students.length
+  const someVisibleSelected = visibleSelectedCount > 0 && !allVisibleSelected
+
+  useEffect(() => {
+    if (selectAllCheckboxRef.current) {
+      selectAllCheckboxRef.current.indeterminate = someVisibleSelected
+    }
+  }, [someVisibleSelected])
 
   function handleSort(columnKey) {
     setSortConfig((prev) => {
@@ -42,6 +61,7 @@ export default function StudentList({
       return { key: null, direction: 'asc' }
     })
   }
+
   if (totalCount === 0) {
     return (
       <section
@@ -67,6 +87,37 @@ export default function StudentList({
       </section>
     )
   }
+
+  const bulkActionBar = selectedIds.length > 0 && (
+    <div
+      role="region"
+      aria-label="Bulk selection actions"
+      className="flex flex-wrap items-center justify-between gap-3 border-b border-blue-100 bg-blue-50/70 px-4 py-2.5"
+    >
+      <div className="flex items-center gap-3">
+        <span className="text-xs font-semibold text-blue-900 tabular-nums sm:text-sm">
+          {selectedIds.length} student{selectedIds.length === 1 ? '' : 's'} selected
+        </span>
+        <button
+          type="button"
+          onClick={onClearSelection}
+          className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-slate-600 transition hover:bg-blue-100/70 hover:text-slate-900"
+        >
+          <X className="h-3.5 w-3.5" aria-hidden="true" />
+          Clear selection
+        </button>
+      </div>
+
+      <button
+        type="button"
+        onClick={onBulkDelete}
+        className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-red-600 px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-white shadow-2xs transition hover:bg-red-700 focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-1 focus-visible:outline-none"
+      >
+        <Trash2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        Delete Selected ({selectedIds.length})
+      </button>
+    </div>
+  )
 
   if (students.length === 0) {
     const trimmedQuery = searchQuery.trim()
@@ -101,13 +152,16 @@ export default function StudentList({
     return (
       <section
         aria-label="No matching students"
-        className="rounded-2xl border border-slate-200/80 bg-white px-6 py-12 text-center shadow-xs"
+        className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs"
       >
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
-          <SearchX className="h-6 w-6" aria-hidden="true" />
+        {bulkActionBar}
+        <div className="px-6 py-12 text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
+            <SearchX className="h-6 w-6" aria-hidden="true" />
+          </div>
+          <h3 className="mt-3.5 text-base font-semibold text-slate-900">No students found</h3>
+          <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">{emptyHint}</p>
         </div>
-        <h3 className="mt-3.5 text-base font-semibold text-slate-900">No students found</h3>
-        <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">{emptyHint}</p>
       </section>
     )
   }
@@ -124,15 +178,43 @@ export default function StudentList({
       })
     : students
 
+  const sortedVisibleIds = sortedStudents.map((student) => student.id)
+
   return (
     <section
       aria-label="Student directory"
       className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs"
     >
+      {bulkActionBar}
+
+      {/* Mobile Select-All Bar */}
+      <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/70 px-4 py-2.5 md:hidden">
+        <span className="text-xs font-medium text-slate-600">
+          {allVisibleSelected ? 'All visible students selected' : 'Select students to bulk delete'}
+        </span>
+        <button
+          type="button"
+          onClick={() => onToggleSelectAllVisible(sortedVisibleIds)}
+          className="cursor-pointer text-xs font-semibold text-blue-600 transition hover:text-blue-700"
+        >
+          {allVisibleSelected ? 'Deselect all' : 'Select all'}
+        </button>
+      </div>
+
       <div className="overflow-x-auto">
         <table className="block w-full text-left md:table">
           <thead className="hidden border-b border-slate-200 bg-slate-50/90 text-[11px] font-semibold tracking-wider text-slate-600 uppercase md:table-header-group">
             <tr>
+              <th scope="col" className="w-10 py-3.5 pr-1 pl-4">
+                <input
+                  ref={selectAllCheckboxRef}
+                  type="checkbox"
+                  checked={allVisibleSelected}
+                  onChange={() => onToggleSelectAllVisible(sortedVisibleIds)}
+                  aria-label="Select all students"
+                  className="h-4 w-4 cursor-pointer rounded border-slate-300 align-middle accent-blue-600 focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-1"
+                />
+              </th>
               {SORTABLE_COLUMNS.map((column) => {
                 const isActive = sortConfig.key === column.key
                 const ariaSort = isActive
@@ -186,23 +268,49 @@ export default function StudentList({
 
           <tbody className="block divide-y divide-slate-200 space-y-3 p-3 md:table-row-group md:space-y-0 md:p-0">
             {sortedStudents.map((student) => {
+              const isSelected = selectedIdSet.has(student.id)
               const badgeStyle =
                 DEPARTMENT_BADGE_STYLES[student.department] || DEFAULT_BADGE_STYLE
 
               return (
                 <tr
                   key={student.id}
-                  className="block rounded-xl border border-slate-200/90 bg-white p-4 transition hover:bg-slate-50/70 md:table-row md:rounded-none md:border-0 md:p-0"
+                  aria-selected={isSelected}
+                  className={`block rounded-xl border p-4 transition md:table-row md:rounded-none md:border-0 md:p-0 ${
+                    isSelected
+                      ? 'border-blue-300 bg-blue-50/50 hover:bg-blue-50/80'
+                      : 'border-slate-200/90 bg-white hover:bg-slate-50/70'
+                  }`}
                 >
+                  {/* Row Selection Checkbox */}
+                  <td className="mb-2 flex items-center justify-between border-b border-slate-100 pb-2 md:mb-0 md:table-cell md:w-10 md:border-0 md:py-3.5 md:pr-1 md:pl-4">
+                    <span className="text-xs font-medium text-slate-500 md:hidden">
+                      Select student
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={isSelected}
+                      onChange={(event) =>
+                        onToggleSelect(
+                          student.id,
+                          Boolean(event.nativeEvent?.shiftKey),
+                          sortedVisibleIds,
+                        )
+                      }
+                      aria-label={`Select ${student.name}`}
+                      className="h-4 w-4 cursor-pointer rounded border-slate-300 align-middle accent-blue-600 focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-1"
+                    />
+                  </td>
+
                   {/* Student Name */}
-                  <td className="block pb-2.5 md:table-cell md:px-4 md:py-3.5">
+                  <td className="block pb-2.5 md:table-cell md:px-3 md:py-3.5">
                     <p className="text-sm leading-snug font-semibold text-slate-900 md:whitespace-nowrap">
                       {student.name}
                     </p>
                   </td>
 
                   {/* Email */}
-                  <td className="flex items-center justify-between gap-2 py-1.5 text-xs text-slate-600 sm:text-sm md:table-cell md:px-3.5 md:py-3.5 md:text-[13px]">
+                  <td className="flex items-center justify-between gap-2 py-1.5 text-xs text-slate-600 sm:text-sm md:table-cell md:px-3 md:py-3.5 md:text-[13px]">
                     <span className="text-xs font-medium text-slate-400 md:hidden">Email</span>
                     <span className="inline-flex items-center gap-1.5 break-all md:break-normal">
                       <Mail className="h-3.5 w-3.5 shrink-0 text-slate-400 md:hidden" aria-hidden="true" />
@@ -211,7 +319,7 @@ export default function StudentList({
                   </td>
 
                   {/* Phone */}
-                  <td className="flex items-center justify-between gap-2 py-1.5 text-xs text-slate-600 sm:text-sm md:table-cell md:px-3.5 md:py-3.5 md:text-[13px] whitespace-nowrap">
+                  <td className="flex items-center justify-between gap-2 py-1.5 text-xs text-slate-600 sm:text-sm md:table-cell md:px-3 md:py-3.5 md:text-[13px] whitespace-nowrap">
                     <span className="text-xs font-medium text-slate-400 md:hidden">Phone</span>
                     <span className="inline-flex items-center gap-1.5 tabular-nums">
                       <Phone className="h-3.5 w-3.5 shrink-0 text-slate-400 md:hidden" aria-hidden="true" />
@@ -220,7 +328,7 @@ export default function StudentList({
                   </td>
 
                   {/* Department */}
-                  <td className="flex items-center justify-between gap-2 py-1.5 md:table-cell md:px-3.5 md:py-3.5">
+                  <td className="flex items-center justify-between gap-2 py-1.5 md:table-cell md:px-3 md:py-3.5">
                     <span className="text-xs font-medium text-slate-400 md:hidden">
                       Department
                     </span>
