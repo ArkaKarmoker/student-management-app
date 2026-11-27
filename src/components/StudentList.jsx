@@ -1,5 +1,24 @@
-import { Mail, Pencil, Phone, SearchX, Sparkles, Trash2, Users } from 'lucide-react'
+import { useState } from 'react'
+import {
+  ChevronDown,
+  ChevronsUpDown,
+  ChevronUp,
+  Mail,
+  Pencil,
+  Phone,
+  SearchX,
+  Sparkles,
+  Trash2,
+  Users,
+} from 'lucide-react'
 import { DEFAULT_BADGE_STYLE, DEPARTMENT_BADGE_STYLES } from '../constants/departments'
+
+const SORTABLE_COLUMNS = [
+  { key: 'name', label: 'Student Name', paddingClass: 'px-4 py-3.5' },
+  { key: 'email', label: 'Email', paddingClass: 'px-3.5 py-3.5' },
+  { key: 'phone', label: 'Phone', paddingClass: 'px-3.5 py-3.5' },
+  { key: 'department', label: 'Department', paddingClass: 'px-3.5 py-3.5' },
+]
 
 export default function StudentList({
   students,
@@ -10,6 +29,14 @@ export default function StudentList({
   onDeleteStudent,
   onLoadSampleData,
 }) {
+  const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' })
+
+  function handleSort(columnKey) {
+    setSortConfig((prev) => ({
+      key: columnKey,
+      direction: prev.key === columnKey && prev.direction === 'asc' ? 'desc' : 'asc',
+    }))
+  }
   if (totalCount === 0) {
     return (
       <section
@@ -80,6 +107,18 @@ export default function StudentList({
     )
   }
 
+  const sortedStudents = sortConfig.key
+    ? [...students].sort((a, b) => {
+        const valA = a[sortConfig.key] || ''
+        const valB = b[sortConfig.key] || ''
+        const comparison = valA.localeCompare(valB, undefined, {
+          numeric: true,
+          sensitivity: 'base',
+        })
+        return sortConfig.direction === 'asc' ? comparison : -comparison
+      })
+    : students
+
   return (
     <section
       aria-label="Student directory"
@@ -89,18 +128,51 @@ export default function StudentList({
         <table className="block w-full text-left md:table">
           <thead className="hidden border-b border-slate-200 bg-slate-50/90 text-[11px] font-semibold tracking-wider text-slate-600 uppercase md:table-header-group">
             <tr>
-              <th scope="col" className="px-4 py-3.5">
-                Student Name
-              </th>
-              <th scope="col" className="px-3.5 py-3.5">
-                Email
-              </th>
-              <th scope="col" className="px-3.5 py-3.5">
-                Phone
-              </th>
-              <th scope="col" className="px-3.5 py-3.5">
-                Department
-              </th>
+              {SORTABLE_COLUMNS.map((column) => {
+                const isActive = sortConfig.key === column.key
+                const ariaSort = isActive
+                  ? sortConfig.direction === 'asc'
+                    ? 'ascending'
+                    : 'descending'
+                  : 'none'
+
+                return (
+                  <th
+                    key={column.key}
+                    scope="col"
+                    aria-sort={ariaSort}
+                    className="p-0"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => handleSort(column.key)}
+                      className={`group flex w-full cursor-pointer items-center justify-between gap-1.5 select-none uppercase transition-colors hover:bg-slate-100/90 focus-visible:bg-slate-100 focus-visible:outline-none ${column.paddingClass} ${
+                        isActive ? 'text-slate-900' : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      <span className="whitespace-nowrap">{column.label}</span>
+                      {isActive ? (
+                        sortConfig.direction === 'asc' ? (
+                          <ChevronUp
+                            className="h-3.5 w-3.5 shrink-0 text-blue-600"
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <ChevronDown
+                            className="h-3.5 w-3.5 shrink-0 text-blue-600"
+                            aria-hidden="true"
+                          />
+                        )
+                      ) : (
+                        <ChevronsUpDown
+                          className="h-3.5 w-3.5 shrink-0 text-slate-400 transition-colors group-hover:text-slate-600"
+                          aria-hidden="true"
+                        />
+                      )}
+                    </button>
+                  </th>
+                )
+              })}
               <th scope="col" className="px-4 py-3.5 text-right">
                 Actions
               </th>
@@ -108,7 +180,7 @@ export default function StudentList({
           </thead>
 
           <tbody className="block divide-y divide-slate-200 space-y-3 p-3 md:table-row-group md:space-y-0 md:p-0">
-            {students.map((student) => {
+            {sortedStudents.map((student) => {
               const badgeStyle =
                 DEPARTMENT_BADGE_STYLES[student.department] || DEFAULT_BADGE_STYLE
 

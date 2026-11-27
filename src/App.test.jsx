@@ -381,4 +381,55 @@ describe('Student Management App', () => {
     await user.click(document.body)
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
   })
+
+  it('sorts student columns ascending and descending like DataTables when clicking column headers', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+
+    await user.click(screen.getByRole('button', { name: /load sample students/i }))
+
+    const table = screen.getByRole('table')
+    const nameHeader = within(table).getByRole('columnheader', { name: /student name/i })
+    const deptHeader = within(table).getByRole('columnheader', { name: /department/i })
+
+    expect(nameHeader).toHaveAttribute('aria-sort', 'none')
+    expect(deptHeader).toHaveAttribute('aria-sort', 'none')
+
+    const getRenderedRowNames = () =>
+      within(table)
+        .getAllByRole('row')
+        .slice(1)
+        .map((row) => row.querySelector('td p').textContent)
+
+    // 1st click on Student Name -> Ascending (A -> Z)
+    await user.click(within(nameHeader).getByRole('button', { name: /student name/i }))
+    expect(nameHeader).toHaveAttribute('aria-sort', 'ascending')
+    expect(getRenderedRowNames()).toEqual([
+      'Emily Davis',
+      'Jane Smith',
+      'John Doe',
+      'Michael Johnson',
+    ])
+
+    // 2nd click on Student Name -> Descending (Z -> A)
+    await user.click(within(nameHeader).getByRole('button', { name: /student name/i }))
+    expect(nameHeader).toHaveAttribute('aria-sort', 'descending')
+    expect(getRenderedRowNames()).toEqual([
+      'Michael Johnson',
+      'John Doe',
+      'Jane Smith',
+      'Emily Davis',
+    ])
+
+    // Click Department header -> switches active sort to Department Ascending
+    await user.click(within(deptHeader).getByRole('button', { name: /department/i }))
+    expect(deptHeader).toHaveAttribute('aria-sort', 'ascending')
+    expect(nameHeader).toHaveAttribute('aria-sort', 'none')
+    expect(getRenderedRowNames()).toEqual([
+      'Michael Johnson', // Business Administration
+      'John Doe', // Computer Science & Engineering
+      'Jane Smith', // Data Science
+      'Emily Davis', // Software Engineering
+    ])
+  })
 })
