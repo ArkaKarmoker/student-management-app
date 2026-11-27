@@ -4,7 +4,7 @@ export default function HeaderStats({ totalStudents, activeDepartments }) {
   return (
     <header className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs sm:p-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-start gap-3.5 sm:gap-4">
+        <div className="flex items-center gap-3.5 sm:gap-4">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-xs sm:h-12 sm:w-12">
             <GraduationCap className="h-6 w-6" aria-hidden="true" />
           </div>
