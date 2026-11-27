@@ -71,18 +71,13 @@ export default function StudentForm({ existingStudents, onAddStudent }) {
       aria-labelledby="student-form-heading"
       className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs"
     >
-      <div className="mb-5 flex items-center gap-2.5">
-        <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
-          <UserPlus className="h-5 w-5" aria-hidden="true" />
-        </span>
-        <div>
-          <h2 id="student-form-heading" className="text-lg font-semibold text-slate-900">
-            Add New Student
-          </h2>
-          <p className="text-xs text-slate-500">
-            Fill in all details below to register a student.
-          </p>
-        </div>
+      <div className="mb-5">
+        <h2 id="student-form-heading" className="text-lg font-semibold text-slate-900">
+          Add New Student
+        </h2>
+        <p className="mt-0.5 text-xs text-slate-500">
+          Fill in all details below to register a student.
+        </p>
       </div>
 
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
