@@ -129,7 +129,7 @@ describe('Student Management App', () => {
     expect(screen.getByText('Tanvir Ahmed')).toBeInTheDocument()
   })
 
-  it('deletes the exact student even while filtered, supports Undo, and exits edit mode if deleted', async () => {
+  it('deletes the exact student via confirmation modal even while filtered and supports Undo', async () => {
     const user = userEvent.setup()
     render(<App />)
 
@@ -145,10 +145,6 @@ describe('Student Management App', () => {
       phone: '01812341234',
       department: 'Mechanical Engineering',
     })
-
-    // Enter edit mode for Kamal, then filter and delete Kamal
-    await user.click(screen.getByRole('button', { name: /edit kamal hossain/i }))
-    expect(screen.getByRole('heading', { name: /edit student/i })).toBeInTheDocument()
 
     const searchInput = screen.getByRole('searchbox', { name: /search students by name/i })
     await user.type(searchInput, 'Kamal')
@@ -169,10 +165,9 @@ describe('Student Management App', () => {
     const confirmDialog = screen.getByRole('dialog')
     await user.click(within(confirmDialog).getByRole('button', { name: /^delete$/i }))
 
-    // Kamal removed after confirmation & edit mode exited cleanly
+    // Kamal removed after confirmation
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(screen.getByTestId('total-students-count')).toHaveTextContent('1')
-    expect(screen.getByRole('heading', { name: /add new student/i })).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveAttribute('data-tone', 'danger')
 
     await user.clear(searchInput)
@@ -185,7 +180,7 @@ describe('Student Management App', () => {
     expect(screen.getByText('Kamal Hossain')).toBeInTheDocument()
   })
 
-  it('edits an existing student and supports cancelling edit mode', async () => {
+  it('edits an existing student via modal, preserves Add form draft, and supports Cancel and Escape', async () => {
     const user = userEvent.setup()
     render(<App />)
 
@@ -196,31 +191,48 @@ describe('Student Management App', () => {
       department: 'English',
     })
 
+    // Type a partial draft into Add New Student form and ensure opening Edit modal preserves it
+    const addNameInput = screen.getByLabelText(/student name/i)
+    await user.type(addNameInput, 'Draft Student')
+
     await user.click(screen.getByRole('button', { name: /edit mehedi hasan/i }))
 
-    const nameInput = screen.getByLabelText(/student name/i)
-    expect(nameInput).toHaveValue('Mehedi Hasan')
+    const editDialog = screen.getByRole('dialog')
+    expect(within(editDialog).getByRole('heading', { name: /edit student/i })).toBeInTheDocument()
+    const modalNameInput = within(editDialog).getByLabelText(/student name/i)
+    expect(modalNameInput).toHaveValue('Mehedi Hasan')
 
-    // Cancel edit returns to Add mode without changing student
-    await user.clear(nameInput)
-    await user.type(nameInput, 'Discarded Name')
-    await user.click(screen.getByRole('button', { name: /cancel/i }))
+    // Cancel edit closes modal without changing student
+    await user.clear(modalNameInput)
+    await user.type(modalNameInput, 'Discarded Name')
+    await user.click(within(editDialog).getByRole('button', { name: /^cancel$/i }))
 
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(screen.getByText('Mehedi Hasan')).toBeInTheDocument()
     expect(screen.queryByText('Discarded Name')).not.toBeInTheDocument()
+    expect(addNameInput).toHaveValue('Draft Student')
+
+    // Escape closes modal cleanly
+    await user.click(screen.getByRole('button', { name: /edit mehedi hasan/i }))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 
     // Edit again and save changes
     await user.click(screen.getByRole('button', { name: /edit mehedi hasan/i }))
-    const editNameInput = screen.getByLabelText(/student name/i)
-    const editDeptSelect = screen.getByLabelText(/^department$/i)
+    const activeEditDialog = screen.getByRole('dialog')
+    const editNameInput = within(activeEditDialog).getByLabelText(/student name/i)
+    const editDeptSelect = within(activeEditDialog).getByLabelText(/^department$/i)
 
     await user.clear(editNameInput)
     await user.type(editNameInput, 'Mehedi Hasan Chowdhury')
     await selectCustomOption(user, editDeptSelect, 'Data Science')
-    await user.click(screen.getByRole('button', { name: /update student/i }))
+    await user.click(within(activeEditDialog).getByRole('button', { name: /update student/i }))
 
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(screen.getByText('Mehedi Hasan Chowdhury')).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveAttribute('data-tone', 'info')
+    expect(addNameInput).toHaveValue('Draft Student')
     const table = screen.getByRole('table')
     expect(within(table).getByText('Data Science')).toBeInTheDocument()
     expect(screen.getByTestId('total-students-count')).toHaveTextContent('1')

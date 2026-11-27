@@ -15,7 +15,7 @@ A clean, responsive **Student Management Application** built with **React 19**, 
 
 ### Bonus Features Included
 - **Department Filtering:** Filter students by department alongside real-time name search (works independently or combined) with one-click filter reset.
-- **Edit Student:** Update any existing student's name, email, phone number, or department directly in the form with an option to cancel unsaved edits.
+- **Edit Student Modal:** Update any existing student's name, email, phone number, or department in a focused modal dialog without losing scroll position or form drafts.
 - **Total Counters:** Live header statistics showing **Total Students** and **Total Departments**.
 - **LocalStorage Persistence:** Student data is automatically saved to and restored from `localStorage` across page reloads.
 
@@ -38,9 +38,10 @@ src/
 ├── components/
 │   ├── DeleteConfirmModal.jsx # Minimalistic accessible delete confirmation dialog
 │   ├── DropdownSelect.jsx     # Custom React dropdown with keyboard navigation
+│   ├── EditStudentModal.jsx   # Focused modal dialog for editing existing students
 │   ├── HeaderStats.jsx        # App header with Total Students & Total Departments
 │   ├── SearchBar.jsx          # Real-time search input, department filter & counter
-│   ├── StudentForm.jsx        # Controlled Add / Edit student form with validation
+│   ├── StudentForm.jsx        # Controlled Add New Student form with validation
 │   └── StudentList.jsx        # Responsive desktop table / mobile cards + empty states
 ├── constants/
 │   └── departments.js         # Department list, badge styles, storage key & sample data
