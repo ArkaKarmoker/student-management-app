@@ -1,0 +1,372 @@
+import { describe, expect, it } from 'vitest'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import App from './App'
+import { STORAGE_KEY } from './constants/departments'
+
+async function selectCustomOption(user, comboboxElement, optionLabel) {
+  await user.click(comboboxElement)
+  const listbox = screen.getByRole('listbox')
+  await user.click(within(listbox).getByRole('option', { name: optionLabel }))
+}
+
+async function addStudentThroughForm(user, { name, email, phone, department }) {
+  const nameInput = screen.getByLabelText(/student name/i)
+  const emailInput = screen.getByLabelText(/^email$/i)
+  const phoneInput = screen.getByLabelText(/phone number/i)
+  const departmentSelect = screen.getByLabelText(/^department$/i)
+
+  await user.clear(nameInput)
+  await user.type(nameInput, name)
+  await user.clear(emailInput)
+  await user.type(emailInput, email)
+  await user.clear(phoneInput)
+  await user.type(phoneInput, phone)
+  await selectCustomOption(user, departmentSelect, department)
+
+  await user.click(screen.getByRole('button', { name: /add student/i }))
+}
+
+describe('Student Management App', () => {
+  it('starts empty with 0 total students and shows empty state', () => {
+    render(<App />)
+
+    expect(screen.getByTestId('total-students-count')).toHaveTextContent('0')
+    expect(screen.getByText(/no students added yet/i)).toBeInTheDocument()
+  })
+
+  it('creates students, displays all fields in the list, resets the form, and updates total count', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+
+    await addStudentThroughForm(user, {
+      name: 'Rahim Uddin',
+      email: 'rahim@university.edu',
+      phone: '+880 1711-223344',
+      department: 'Computer Science & Engineering',
+    })
+
+    expect(screen.getByTestId('total-students-count')).toHaveTextContent('1')
+    expect(screen.getByTestId('active-departments-count')).toHaveTextContent('1')
+    expect(screen.getByRole('status')).toHaveAttribute('data-tone', 'success')
+
+    const table = screen.getByRole('table')
+    expect(within(table).getByText('Rahim Uddin')).toBeInTheDocument()
+    expect(within(table).getByText('rahim@university.edu')).toBeInTheDocument()
+    expect(within(table).getByText('+880 1711-223344')).toBeInTheDocument()
+    expect(within(table).getByText('Computer Science & Engineering')).toBeInTheDocument()
+
+    // Form fields reset after successful submission
+    expect(screen.getByLabelText(/student name/i)).toHaveValue('')
+    expect(screen.getByLabelText(/^email$/i)).toHaveValue('')
+    expect(screen.getByLabelText(/phone number/i)).toHaveValue('')
+    expect(screen.getByLabelText(/^department$/i)).toHaveAttribute('data-value', '')
+    expect(screen.getByLabelText(/^department$/i)).toHaveTextContent(/select department/i)
+  })
+
+  it('shows validation errors on invalid submit and blocks duplicate emails', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+
+    await user.click(screen.getByRole('button', { name: /add student/i }))
+    expect(screen.getByText(/student name is required/i)).toBeInTheDocument()
+    expect(screen.getByText(/email is required/i)).toBeInTheDocument()
+    expect(screen.getByText(/phone number is required/i)).toBeInTheDocument()
+    expect(screen.getByText(/please select a department/i)).toBeInTheDocument()
+
+    await addStudentThroughForm(user, {
+      name: 'Sadia Islam',
+      email: 'sadia@university.edu',
+      phone: '01812345678',
+      department: 'Data Science',
+    })
+    expect(screen.getByTestId('total-students-count')).toHaveTextContent('1')
+
+    // Attempt duplicate email
+    await addStudentThroughForm(user, {
+      name: 'Sadia Clone',
+      email: 'SADIA@university.edu',
+      phone: '01999887766',
+      department: 'Economics',
+    })
+    expect(screen.getByText(/already exists/i)).toBeInTheDocument()
+    expect(screen.getByTestId('total-students-count')).toHaveTextContent('1')
+  })
+
+  it('searches students by name case-insensitively and handles empty search results', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+
+    await addStudentThroughForm(user, {
+      name: 'Nusrat Jahan',
+      email: 'nusrat@university.edu',
+      phone: '01711111111',
+      department: 'Software Engineering',
+    })
+    await addStudentThroughForm(user, {
+      name: 'Tanvir Ahmed',
+      email: 'tanvir@university.edu',
+      phone: '01822222222',
+      department: 'Business Administration',
+    })
+
+    const searchInput = screen.getByRole('searchbox', { name: /search students by name/i })
+    await user.type(searchInput, '  tanvir ')
+
+    expect(screen.getByText('Tanvir Ahmed')).toBeInTheDocument()
+    expect(screen.queryByText('Nusrat Jahan')).not.toBeInTheDocument()
+    expect(screen.getByText(/showing 1 of 2 students/i)).toBeInTheDocument()
+    expect(screen.getByTestId('total-students-count')).toHaveTextContent('2')
+
+    await user.clear(searchInput)
+    await user.type(searchInput, 'NonExistentName')
+    expect(screen.getByRole('heading', { name: /^no students found$/i })).toBeInTheDocument()
+    expect(screen.getByText(/try checking the spelling/i)).toBeInTheDocument()
+
+    // Clear search via the inline search clear icon button
+    await user.click(screen.getByRole('button', { name: /clear search input/i }))
+    expect(screen.getByText('Nusrat Jahan')).toBeInTheDocument()
+    expect(screen.getByText('Tanvir Ahmed')).toBeInTheDocument()
+  })
+
+  it('deletes the exact student even while filtered, supports Undo, and exits edit mode if deleted', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+
+    await addStudentThroughForm(user, {
+      name: 'Karim Mia',
+      email: 'karim@university.edu',
+      phone: '01712341234',
+      department: 'Civil Engineering',
+    })
+    await addStudentThroughForm(user, {
+      name: 'Kamal Hossain',
+      email: 'kamal@university.edu',
+      phone: '01812341234',
+      department: 'Mechanical Engineering',
+    })
+
+    // Enter edit mode for Kamal, then filter and delete Kamal
+    await user.click(screen.getByRole('button', { name: /edit kamal hossain/i }))
+    expect(screen.getByRole('heading', { name: /edit student/i })).toBeInTheDocument()
+
+    const searchInput = screen.getByRole('searchbox', { name: /search students by name/i })
+    await user.type(searchInput, 'Kamal')
+
+    // Clicking Delete opens confirmation modal first without deleting yet
+    await user.click(screen.getByRole('button', { name: /delete kamal hossain/i }))
+    const cancelDialog = screen.getByRole('dialog')
+    expect(within(cancelDialog).getByText(/delete student\?/i)).toBeInTheDocument()
+    expect(screen.getByTestId('total-students-count')).toHaveTextContent('2')
+
+    // Cancelling modal keeps student intact
+    await user.click(within(cancelDialog).getByRole('button', { name: /^cancel$/i }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByTestId('total-students-count')).toHaveTextContent('2')
+
+    // Open modal again and confirm Delete
+    await user.click(screen.getByRole('button', { name: /delete kamal hossain/i }))
+    const confirmDialog = screen.getByRole('dialog')
+    await user.click(within(confirmDialog).getByRole('button', { name: /^delete$/i }))
+
+    // Kamal removed after confirmation & edit mode exited cleanly
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByTestId('total-students-count')).toHaveTextContent('1')
+    expect(screen.getByRole('heading', { name: /add new student/i })).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveAttribute('data-tone', 'danger')
+
+    await user.clear(searchInput)
+    expect(screen.getByText('Karim Mia')).toBeInTheDocument()
+    expect(screen.queryByText('Kamal Hossain')).not.toBeInTheDocument()
+
+    // Undo restores Kamal
+    await user.click(screen.getByRole('button', { name: /undo/i }))
+    expect(screen.getByTestId('total-students-count')).toHaveTextContent('2')
+    expect(screen.getByText('Kamal Hossain')).toBeInTheDocument()
+  })
+
+  it('edits an existing student and supports cancelling edit mode', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+
+    await addStudentThroughForm(user, {
+      name: 'Mehedi Hasan',
+      email: 'mehedi@university.edu',
+      phone: '01611223344',
+      department: 'English',
+    })
+
+    await user.click(screen.getByRole('button', { name: /edit mehedi hasan/i }))
+
+    const nameInput = screen.getByLabelText(/student name/i)
+    expect(nameInput).toHaveValue('Mehedi Hasan')
+
+    // Cancel edit returns to Add mode without changing student
+    await user.clear(nameInput)
+    await user.type(nameInput, 'Discarded Name')
+    await user.click(screen.getByRole('button', { name: /cancel/i }))
+
+    expect(screen.getByText('Mehedi Hasan')).toBeInTheDocument()
+    expect(screen.queryByText('Discarded Name')).not.toBeInTheDocument()
+
+    // Edit again and save changes
+    await user.click(screen.getByRole('button', { name: /edit mehedi hasan/i }))
+    const editNameInput = screen.getByLabelText(/student name/i)
+    const editDeptSelect = screen.getByLabelText(/^department$/i)
+
+    await user.clear(editNameInput)
+    await user.type(editNameInput, 'Mehedi Hasan Chowdhury')
+    await selectCustomOption(user, editDeptSelect, 'Data Science')
+    await user.click(screen.getByRole('button', { name: /update student/i }))
+
+    expect(screen.getByText('Mehedi Hasan Chowdhury')).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveAttribute('data-tone', 'info')
+    const table = screen.getByRole('table')
+    expect(within(table).getByText('Data Science')).toBeInTheDocument()
+    expect(screen.getByTestId('total-students-count')).toHaveTextContent('1')
+  })
+
+  it('persists students to and restores students from LocalStorage', async () => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify([
+        {
+          id: 'persisted-1',
+          name: 'Ayesha Siddiqua',
+          email: 'ayesha@university.edu',
+          phone: '+880 1755-667788',
+          department: 'Economics',
+        },
+      ]),
+    )
+
+    const user = userEvent.setup()
+    const { unmount } = render(<App />)
+
+    expect(screen.getByTestId('total-students-count')).toHaveTextContent('1')
+    expect(screen.getByText('Ayesha Siddiqua')).toBeInTheDocument()
+
+    await addStudentThroughForm(user, {
+      name: 'Rafiul Islam',
+      email: 'rafiul@university.edu',
+      phone: '+880 1955-443322',
+      department: 'Software Engineering',
+    })
+
+    unmount()
+
+    // Re-mounting reads updated data from LocalStorage
+    render(<App />)
+    expect(screen.getByTestId('total-students-count')).toHaveTextContent('2')
+    expect(screen.getByText('Ayesha Siddiqua')).toBeInTheDocument()
+    expect(screen.getByText('Rafiul Islam')).toBeInTheDocument()
+  })
+
+  it('loads sample students on click from the empty state', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+
+    await user.click(screen.getByRole('button', { name: /load sample students/i }))
+    expect(Number(screen.getByTestId('total-students-count').textContent)).toBeGreaterThanOrEqual(4)
+  })
+
+  it('filters students by department and combines department filter with name search', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+
+    await addStudentThroughForm(user, {
+      name: 'Nusrat Jahan',
+      email: 'nusrat@university.edu',
+      phone: '01711111111',
+      department: 'Data Science',
+    })
+    await addStudentThroughForm(user, {
+      name: 'Nayeem Islam',
+      email: 'nayeem@university.edu',
+      phone: '01822222222',
+      department: 'Software Engineering',
+    })
+    await addStudentThroughForm(user, {
+      name: 'Tanvir Ahmed',
+      email: 'tanvir@university.edu',
+      phone: '01933333333',
+      department: 'Data Science',
+    })
+
+    const deptFilter = screen.getByRole('combobox', { name: /filter by department/i })
+    expect(screen.queryByRole('button', { name: /^clear$/i })).not.toBeInTheDocument()
+
+    await selectCustomOption(user, deptFilter, 'Data Science')
+
+    expect(screen.getByText('Nusrat Jahan')).toBeInTheDocument()
+    expect(screen.getByText('Tanvir Ahmed')).toBeInTheDocument()
+    expect(screen.queryByText('Nayeem Islam')).not.toBeInTheDocument()
+    expect(screen.getByText(/showing 2 of 3 students/i)).toBeInTheDocument()
+
+    // Inline Clear button appears when department filter is active and clears it on click
+    const inlineClearBtn = screen.getByRole('button', { name: /^clear$/i })
+    await user.click(inlineClearBtn)
+    expect(deptFilter).toHaveAttribute('data-value', '')
+    expect(screen.getByText('Nayeem Islam')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^clear$/i })).not.toBeInTheDocument()
+
+    // Re-apply department filter and combine with name search
+    await selectCustomOption(user, deptFilter, 'Data Science')
+
+    // Combine name search + department filter
+    const searchInput = screen.getByRole('searchbox', { name: /search students by name/i })
+    await user.type(searchInput, 'Nusrat')
+
+    expect(screen.getByText('Nusrat Jahan')).toBeInTheDocument()
+    expect(screen.queryByText('Tanvir Ahmed')).not.toBeInTheDocument()
+    expect(screen.getByText(/showing 1 of 3 students/i)).toBeInTheDocument()
+
+    // Empty combined filter state
+    await user.clear(searchInput)
+    await user.type(searchInput, 'Nayeem')
+    expect(screen.getByRole('heading', { name: /^no students found$/i })).toBeInTheDocument()
+    expect(screen.getByText(/try adjusting/i)).toBeInTheDocument()
+
+    // Clear search & department filter via toolbar controls
+    await user.click(screen.getByRole('button', { name: /clear search input/i }))
+    await user.click(screen.getByRole('button', { name: /^clear$/i }))
+    expect(deptFilter).toHaveAttribute('data-value', '')
+    expect(deptFilter).toHaveTextContent('All Departments')
+    expect(searchInput).toHaveValue('')
+    expect(screen.getByText('Nayeem Islam')).toBeInTheDocument()
+
+    // Empty department-only filter state & toolbar Clear button
+    await selectCustomOption(user, deptFilter, 'Economics')
+    expect(screen.getByText(/currently no records under/i)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /^clear$/i }))
+    expect(deptFilter).toHaveAttribute('data-value', '')
+    expect(screen.getByText('Nusrat Jahan')).toBeInTheDocument()
+  })
+
+  it('supports keyboard navigation, Escape dismissal, and outside-click closing on custom dropdowns', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+
+    const deptCombobox = screen.getByLabelText(/^department$/i)
+    deptCombobox.focus()
+
+    // Open with ArrowDown, move down to 2nd option ('Software Engineering'), select with Enter
+    await user.keyboard('{ArrowDown}{ArrowDown}{Enter}')
+    expect(deptCombobox).toHaveAttribute('aria-expanded', 'false')
+    expect(deptCombobox).toHaveAttribute('data-value', 'Software Engineering')
+    expect(deptCombobox).toHaveTextContent('Software Engineering')
+
+    // Open again and dismiss with Escape without changing value
+    await user.click(deptCombobox)
+    expect(deptCombobox).toHaveAttribute('aria-expanded', 'true')
+    await user.keyboard('{Escape}')
+    expect(deptCombobox).toHaveAttribute('aria-expanded', 'false')
+    expect(deptCombobox).toHaveAttribute('data-value', 'Software Engineering')
+
+    // Open and click outside to dismiss
+    await user.click(deptCombobox)
+    expect(screen.getByRole('listbox')).toBeInTheDocument()
+    await user.click(document.body)
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+  })
+})
