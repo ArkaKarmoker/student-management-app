@@ -421,6 +421,16 @@ describe('Student Management App', () => {
       'Emily Davis',
     ])
 
+    // 3rd click on Student Name -> Resets back to initial default order
+    await user.click(within(nameHeader).getByRole('button', { name: /student name/i }))
+    expect(nameHeader).toHaveAttribute('aria-sort', 'none')
+    expect(getRenderedRowNames()).toEqual([
+      'John Doe',
+      'Jane Smith',
+      'Michael Johnson',
+      'Emily Davis',
+    ])
+
     // Click Department header -> switches active sort to Department Ascending
     await user.click(within(deptHeader).getByRole('button', { name: /department/i }))
     expect(deptHeader).toHaveAttribute('aria-sort', 'ascending')

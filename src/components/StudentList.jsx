@@ -32,10 +32,15 @@ export default function StudentList({
   const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' })
 
   function handleSort(columnKey) {
-    setSortConfig((prev) => ({
-      key: columnKey,
-      direction: prev.key === columnKey && prev.direction === 'asc' ? 'desc' : 'asc',
-    }))
+    setSortConfig((prev) => {
+      if (prev.key !== columnKey) {
+        return { key: columnKey, direction: 'asc' }
+      }
+      if (prev.direction === 'asc') {
+        return { key: columnKey, direction: 'desc' }
+      }
+      return { key: null, direction: 'asc' }
+    })
   }
   if (totalCount === 0) {
     return (
