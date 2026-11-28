@@ -6,7 +6,7 @@
 ![Lucide](https://img.shields.io/badge/Lucide_Icons-F56565?style=for-the-badge&logo=lucide&logoColor=white)
 ![Vitest](https://img.shields.io/badge/Vitest-6E9F18?style=for-the-badge&logo=vitest&logoColor=white)
 
-A modern, responsive, and accessible **Student Management App** web application built with React, Vite, Tailwind CSS, and Vitest.
+A clean, responsive, and accessible **Student Management Application** built with React 19, Vite, Tailwind CSS, and Vitest.
 
 ---
 
