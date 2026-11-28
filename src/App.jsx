@@ -51,7 +51,8 @@ export default function App() {
       id: createStudentId(),
       ...studentValues,
     }
-    setStudents((prev) => [...prev, newStudent])
+    setStudents((prev) => [newStudent, ...prev])
+    setCurrentPage(1)
     toast.success(`Added ${newStudent.name} to the student list.`)
   }
 

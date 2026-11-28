@@ -657,4 +657,33 @@ describe('Student Management App', () => {
     )
     expect(screen.getByRole('button', { name: /next page/i })).toBeDisabled()
   })
+
+  it('prepends newly added students to the top of page 1 when paginated', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+
+    await user.click(screen.getByRole('button', { name: /load sample students/i }))
+    await user.click(screen.getByRole('button', { name: /^page 2$/i }))
+    expect(screen.getByRole('button', { name: /^page 2$/i })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+
+    await addStudentThroughForm(user, {
+      name: 'Zara Chowdhury',
+      email: 'zara.chowdhury@northsouth.edu',
+      phone: '+880 1712-998877',
+      department: 'Computer Science & Engineering',
+    })
+
+    expect(screen.getByTestId('total-students-count')).toHaveTextContent('43')
+    expect(screen.getByRole('button', { name: /^page 1$/i })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+
+    const table = screen.getByRole('table')
+    const firstRowName = within(table).getAllByRole('row')[1].querySelector('td p').textContent
+    expect(firstRowName).toBe('Zara Chowdhury')
+  })
 })
