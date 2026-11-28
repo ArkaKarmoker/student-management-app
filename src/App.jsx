@@ -150,45 +150,14 @@ export default function App() {
     }
   }
 
-  function restoreDeletedEntries(entries) {
-    if (!entries?.length) return
-
-    const sortedEntries = [...entries].sort((a, b) => a.index - b.index)
-
-    setStudents((prev) => {
-      const next = [...prev]
-      for (const { student: restoredStudent, index } of sortedEntries) {
-        const alreadyExists = next.some(
-          (item) =>
-            item.id === restoredStudent.id ||
-            item.email.toLowerCase() === restoredStudent.email.toLowerCase(),
-        )
-        if (!alreadyExists) {
-          const insertAt = Math.min(index, next.length)
-          next.splice(insertAt, 0, restoredStudent)
-        }
-      }
-      return next
-    })
-
-    const restoredCount = sortedEntries.length
-    toast.success(
-      restoredCount === 1
-        ? `Restored ${sortedEntries[0].student.name}.`
-        : `Restored ${restoredCount} students.`,
-    )
-  }
-
   function handleConfirmDelete() {
     if (pendingDeleteStudents.length === 0) return
 
     const deleteIdSet = new Set(pendingDeleteStudents.map((student) => student.id))
-    const removedEntries = students
-      .map((student, index) => ({ student, index }))
-      .filter(({ student }) => deleteIdSet.has(student.id))
+    const removedStudents = students.filter((student) => deleteIdSet.has(student.id))
 
     setPendingDeleteStudents([])
-    if (removedEntries.length === 0) return
+    if (removedStudents.length === 0) return
 
     setStudents((prev) => prev.filter((student) => !deleteIdSet.has(student.id)))
     setSelectedIds((prev) => prev.filter((id) => !deleteIdSet.has(id)))
@@ -197,17 +166,11 @@ export default function App() {
       setEditingStudent(null)
     }
 
-    const removedCount = removedEntries.length
+    const removedCount = removedStudents.length
     toast.error(
       removedCount === 1
-        ? `Removed ${removedEntries[0].student.name}.`
+        ? `Removed ${removedStudents[0].name}.`
         : `Removed ${removedCount} students.`,
-      {
-        action: {
-          label: 'Undo',
-          onClick: () => restoreDeletedEntries(removedEntries),
-        },
-      },
     )
   }
 

@@ -129,7 +129,7 @@ describe('Student Management App', () => {
     expect(screen.getByText('Tanvir Ahmed')).toBeInTheDocument()
   })
 
-  it('deletes the exact student via confirmation modal even while filtered and supports Undo', async () => {
+  it('deletes the exact student via confirmation modal even while filtered', async () => {
     const user = userEvent.setup()
     render(<App />)
 
@@ -173,11 +173,6 @@ describe('Student Management App', () => {
     await user.clear(searchInput)
     expect(screen.getByText('Karim Mia')).toBeInTheDocument()
     expect(screen.queryByText('Kamal Hossain')).not.toBeInTheDocument()
-
-    // Undo restores Kamal
-    await user.click(await screen.findByRole('button', { name: /^undo$/i }))
-    expect(screen.getByTestId('total-students-count')).toHaveTextContent('2')
-    expect(screen.getByText('Kamal Hossain')).toBeInTheDocument()
   })
 
   it('edits an existing student via modal, preserves Add form draft, and supports Cancel and Escape', async () => {
@@ -443,7 +438,7 @@ describe('Student Management App', () => {
     ])
   })
 
-  it('supports multi-row selection, select-all scoped to visible filter, bulk delete confirmation, and bulk Undo', async () => {
+  it('supports multi-row selection, select-all scoped to visible filter, and bulk delete confirmation', async () => {
     const user = userEvent.setup()
     render(<App />)
 
@@ -490,13 +485,7 @@ describe('Student Management App', () => {
     expect(screen.getByText('Emily Davis')).toBeInTheDocument()
     expect(screen.queryByText('John Doe')).not.toBeInTheDocument()
     expect(screen.queryByRole('region', { name: /bulk selection actions/i })).not.toBeInTheDocument()
-
-    // Bulk Undo restores all 3 deleted students in place
-    await user.click(await screen.findByRole('button', { name: /^undo$/i }))
-    expect(screen.getByTestId('total-students-count')).toHaveTextContent('4')
-    expect(screen.getByText('John Doe')).toBeInTheDocument()
-    expect(screen.getByText('Jane Smith')).toBeInTheDocument()
-    expect(screen.getByText('Michael Johnson')).toBeInTheDocument()
+    expect(await screen.findByText(/removed 3 students/i)).toBeInTheDocument()
   })
 
   it('exports visible filtered students and selected students to CSV cleanly', async () => {
@@ -562,7 +551,7 @@ describe('Student Management App', () => {
     expect(screen.getByText(/7 students selected/i)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /clear selection/i }))
 
-    // Navigate to Page 2 -> Student 6 & 7 visible
+    // Navigate to Page 2 -> Student 6 & 7 visible, then switch "Show entries" to 10 -> displays all 7 on Page 1
     await user.click(screen.getByRole('button', { name: /next page/i }))
     expect(screen.getByRole('button', { name: /^page 2$/i })).toHaveAttribute(
       'aria-current',
@@ -573,7 +562,16 @@ describe('Student Management App', () => {
     expect(screen.getByText('Student 7')).toBeInTheDocument()
     expect(screen.queryByText('Student 1')).not.toBeInTheDocument()
 
-    // Select all on Page 2 (Student 6 & 7) and bulk delete -> automatically clamps back to Page 1
+    const showEntriesCombobox = screen.getByRole('combobox', { name: /show entries/i })
+    await selectCustomOption(user, showEntriesCombobox, '10')
+
+    expect(screen.getByText('Student 1')).toBeInTheDocument()
+    expect(screen.getByText('Student 7')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /next page/i })).toBeDisabled()
+
+    // Switch back to 5 entries, go to Page 2, and bulk delete Student 6 & 7 -> clamps back to Page 1
+    await selectCustomOption(user, showEntriesCombobox, '5')
+    await user.click(screen.getByRole('button', { name: /next page/i }))
     await user.click(screen.getByRole('checkbox', { name: /select all students/i }))
     await user.click(screen.getByRole('button', { name: /delete selected \(2\)/i }))
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^delete$/i }))
@@ -583,14 +581,6 @@ describe('Student Management App', () => {
       'aria-current',
       'page',
     )
-
-    // Undo restores all 7, then switching "Show entries" to 10 displays all 7 on Page 1
-    await user.click(await screen.findByRole('button', { name: /^undo$/i }))
-    const showEntriesCombobox = screen.getByRole('combobox', { name: /show entries/i })
-    await selectCustomOption(user, showEntriesCombobox, '10')
-
-    expect(screen.getByText('Student 1')).toBeInTheDocument()
-    expect(screen.getByText('Student 7')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /next page/i })).toBeDisabled()
   })
 })

@@ -9,14 +9,14 @@ A clean, responsive **Student Management Application** built with **React 19**, 
 ### Core Requirements
 - **Create Student Form:** Controlled form with validation for **Student Name**, **Email** (including format & duplicate email checks), **Phone Number**, and a custom accessible **Department** dropdown.
 - **Display Student List:** Semantic, accessible student directory displaying **Name**, **Email**, **Phone**, and color-coded **Department** badges.
-- **Delete Student:** Minimalistic confirmation modal before removing a student, plus a non-blocking **Undo** option to recover accidental deletions.
+- **Delete Student:** Minimalistic confirmation modal before removing a student with toast feedback.
 - **Search Student:** Real-time, case-insensitive student filtering by name with live result counters and quick search clear.
 - **Responsive Design:** Desktop table layout (`>= 768px`) that cleanly adapts into stacked cards on mobile screens (`< 768px`).
 
 ### Bonus Features Included
 - **Pagination & Rows Per Page:** Configurable **Show entries** (`5`, `10`, `25`, `50`), range summary (`Showing X to Y of Z entries`), ellipsis-aware page controls, and automatic page clamping on filter/delete.
 - **CSV Export:** Export all visible/filtered student records or specifically selected rows as an Excel-compatible UTF-8 `.csv` file with formula-injection protection.
-- **Multi-Row Selection & Bulk Delete:** Select multiple rows (with `Shift+Click` range support and filter-aware **Select All** indeterminate checkbox) to remove multiple students at once with confirmation and full batch **Undo**.
+- **Multi-Row Selection & Bulk Delete:** Select multiple rows (with `Shift+Click` range support and filter-aware **Select All** indeterminate checkbox) to remove multiple students at once with confirmation.
 - **Sortable Table Columns:** Clickable column headers (**Student Name**, **Email**, **Phone**, **Department**) with ascending/descending sorting indicators.
 - **Department Filtering:** Filter students by department alongside real-time name search (works independently or combined) with one-click filter reset.
 - **Edit Student Modal:** Update any existing student's name, email, phone number, or department in a focused modal dialog without losing scroll position or form drafts.
