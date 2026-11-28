@@ -71,6 +71,7 @@ export default function StudentList({
   onToggleSelectAllVisible,
   onSelectAllFiltered,
   onClearSelection,
+  onExportCsv,
   onBulkExport,
   onBulkDelete,
   onEditStudent,
@@ -463,8 +464,8 @@ export default function StudentList({
         </table>
       </div>
 
-      {/* Pagination & Show Entries Footer */}
-      <div className="flex flex-col gap-3 rounded-b-2xl border-t border-slate-200 bg-slate-50/60 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+      {/* Pagination, Export CSV & Show Entries Footer */}
+      <div className="flex flex-col gap-3 rounded-b-2xl border-t border-slate-200 bg-slate-50/60 px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
           <div className="flex items-center gap-2">
             <span className="font-medium text-slate-600">Show</span>
@@ -492,61 +493,77 @@ export default function StudentList({
           </p>
         </div>
 
-        <nav aria-label="Table pagination" className="flex items-center justify-end gap-1">
-          <button
-            type="button"
-            onClick={() => onPageChange(safeCurrentPage - 1)}
-            disabled={safeCurrentPage <= 1}
-            aria-label="Previous page"
-            className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-white"
-          >
-            <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            <span className="hidden sm:inline">Previous</span>
-          </button>
-
-          {paginationItems.map((item) => {
-            if (typeof item === 'string') {
-              return (
-                <span
-                  key={item}
-                  aria-hidden="true"
-                  className="inline-flex h-8 w-7 items-center justify-center text-xs text-slate-400 select-none"
-                >
-                  &hellip;
-                </span>
-              )
-            }
-
-            const isCurrent = item === safeCurrentPage
-            return (
+        <div className="flex flex-wrap items-center justify-between gap-2.5 sm:justify-end">
+          {onExportCsv && (
+            <>
               <button
-                key={item}
                 type="button"
-                onClick={() => onPageChange(item)}
-                aria-label={`Page ${item}`}
-                aria-current={isCurrent ? 'page' : undefined}
-                className={`inline-flex h-8 min-w-8 cursor-pointer items-center justify-center rounded-lg px-2 text-xs font-semibold tabular-nums transition ${
-                  isCurrent
-                    ? 'bg-blue-600 text-white shadow-2xs'
-                    : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
-                }`}
+                onClick={onExportCsv}
+                className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold whitespace-nowrap text-slate-700 shadow-2xs transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:outline-none"
               >
-                {item}
+                <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                Export CSV
               </button>
-            )
-          })}
+              <span className="hidden h-4 w-px bg-slate-200 sm:inline-block" aria-hidden="true" />
+            </>
+          )}
 
-          <button
-            type="button"
-            onClick={() => onPageChange(safeCurrentPage + 1)}
-            disabled={safeCurrentPage >= totalPages}
-            aria-label="Next page"
-            className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-white"
-          >
-            <span className="hidden sm:inline">Next</span>
-            <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
-        </nav>
+          <nav aria-label="Table pagination" className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => onPageChange(safeCurrentPage - 1)}
+              disabled={safeCurrentPage <= 1}
+              aria-label="Previous page"
+              className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-white"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">Previous</span>
+            </button>
+
+            {paginationItems.map((item) => {
+              if (typeof item === 'string') {
+                return (
+                  <span
+                    key={item}
+                    aria-hidden="true"
+                    className="inline-flex h-8 w-7 items-center justify-center text-xs text-slate-400 select-none"
+                  >
+                    &hellip;
+                  </span>
+                )
+              }
+
+              const isCurrent = item === safeCurrentPage
+              return (
+                <button
+                  key={item}
+                  type="button"
+                  onClick={() => onPageChange(item)}
+                  aria-label={`Page ${item}`}
+                  aria-current={isCurrent ? 'page' : undefined}
+                  className={`inline-flex h-8 min-w-8 cursor-pointer items-center justify-center rounded-lg px-2 text-xs font-semibold tabular-nums transition ${
+                    isCurrent
+                      ? 'bg-blue-600 text-white shadow-2xs'
+                      : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  {item}
+                </button>
+              )
+            })}
+
+            <button
+              type="button"
+              onClick={() => onPageChange(safeCurrentPage + 1)}
+              disabled={safeCurrentPage >= totalPages}
+              aria-label="Next page"
+              className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-white"
+            >
+              <span className="hidden sm:inline">Next</span>
+              <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </nav>
+        </div>
       </div>
     </section>
   )

@@ -360,7 +360,6 @@ export default function App() {
               customDepartments={uniqueStudentDepartments}
               totalCount={students.length}
               filteredCount={filteredStudents.length}
-              onExportCsv={handleExportFilteredCsv}
             />
 
             <StudentList
@@ -375,6 +374,7 @@ export default function App() {
               onToggleSelectAllVisible={handleToggleSelectAllVisible}
               onSelectAllFiltered={handleSelectAllFiltered}
               onClearSelection={handleClearSelection}
+              onExportCsv={handleExportFilteredCsv}
               onBulkExport={handleExportSelectedCsv}
               onBulkDelete={handleRequestBulkDelete}
               onEditStudent={setEditingStudent}
