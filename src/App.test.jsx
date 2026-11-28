@@ -115,7 +115,7 @@ describe('Student Management App', () => {
 
     expect(screen.getByText('Tanvir Ahmed')).toBeInTheDocument()
     expect(screen.queryByText('Nusrat Jahan')).not.toBeInTheDocument()
-    expect(screen.getByText('Showing 1 of 1 student (filtered from 2)')).toBeInTheDocument()
+    expect(screen.getByText('Showing 1 of 2 students')).toBeInTheDocument()
     expect(screen.getByTestId('total-students-count')).toHaveTextContent('2')
 
     await user.clear(searchInput)
@@ -308,7 +308,7 @@ describe('Student Management App', () => {
     expect(screen.getByText('Nusrat Jahan')).toBeInTheDocument()
     expect(screen.getByText('Tanvir Ahmed')).toBeInTheDocument()
     expect(screen.queryByText('Nayeem Islam')).not.toBeInTheDocument()
-    expect(screen.getByText('Showing 1–2 of 2 students (filtered from 3)')).toBeInTheDocument()
+    expect(screen.getByText('Showing 2 of 3 students')).toBeInTheDocument()
 
     // Inline Clear button appears when department filter is active and clears it on click
     const inlineClearBtn = screen.getByRole('button', { name: /^clear$/i })
@@ -327,7 +327,7 @@ describe('Student Management App', () => {
 
     expect(screen.getByText('Nusrat Jahan')).toBeInTheDocument()
     expect(screen.queryByText('Tanvir Ahmed')).not.toBeInTheDocument()
-    expect(screen.getByText('Showing 1 of 1 student (filtered from 3)')).toBeInTheDocument()
+    expect(screen.getByText('Showing 1 of 3 students')).toBeInTheDocument()
 
     // Empty combined filter state
     await user.clear(searchInput)

@@ -271,10 +271,21 @@ export default function StudentList({
   const rangeEnd = Math.min(startIndex + paginatedStudents.length, totalFilteredCount)
   const hasActiveFilter = searchQuery.trim().length > 0 || Boolean(selectedDepartment)
   const rangeDisplay = rangeStart === rangeEnd ? `${rangeStart}` : `${rangeStart}–${rangeEnd}`
-  const studentNoun = totalFilteredCount === 1 ? 'student' : 'students'
-  const summaryText = `Showing ${rangeDisplay} of ${totalFilteredCount} ${studentNoun}${
-    hasActiveFilter ? ` (filtered from ${totalCount})` : ''
-  }`
+
+  let summaryText
+  if (hasActiveFilter && totalPages === 1) {
+    summaryText = `Showing ${totalFilteredCount} of ${totalCount} ${
+      totalCount === 1 ? 'student' : 'students'
+    }`
+  } else if (hasActiveFilter) {
+    summaryText = `Showing ${rangeDisplay} of ${totalFilteredCount} ${
+      totalFilteredCount === 1 ? 'match' : 'matches'
+    } (from ${totalCount})`
+  } else {
+    summaryText = `Showing ${rangeDisplay} of ${totalFilteredCount} ${
+      totalFilteredCount === 1 ? 'student' : 'students'
+    }`
+  }
   const paginationItems = getPaginationItems(safeCurrentPage, totalPages)
 
   return (
