@@ -272,11 +272,10 @@ export default function StudentList({
   const paginationItems = getPaginationItems(safeCurrentPage, totalPages)
 
   return (
-    <div className="space-y-3">
-      <section
-        aria-label="Student directory"
-        className="rounded-2xl border border-slate-200/80 bg-white shadow-xs"
-      >
+    <section
+      aria-label="Student directory"
+      className="rounded-2xl border border-slate-200/80 bg-white shadow-xs"
+    >
       {bulkActionBar}
 
       {/* Mobile Select-All Bar */}
@@ -465,8 +464,8 @@ export default function StudentList({
         </table>
       </div>
 
-      {/* Pagination & Show Entries Footer */}
-      <div className="flex flex-col gap-3 rounded-b-2xl border-t border-slate-200 bg-slate-50/60 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+      {/* Pagination, Export CSV & Show Entries Footer */}
+      <div className="flex flex-col gap-3 rounded-b-2xl border-t border-slate-200 bg-slate-50/60 px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
           <div className="flex items-center gap-2">
             <span className="font-medium text-slate-600">Show</span>
@@ -492,6 +491,20 @@ export default function StudentList({
             <span className="font-semibold text-slate-700">{totalFilteredCount}</span>{' '}
             {totalFilteredCount === 1 ? 'entry' : 'entries'}
           </p>
+
+          {onExportCsv && (
+            <>
+              <span className="hidden h-4 w-px bg-slate-200 sm:inline-block" aria-hidden="true" />
+              <button
+                type="button"
+                onClick={onExportCsv}
+                className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold whitespace-nowrap text-slate-700 shadow-2xs transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:outline-none"
+              >
+                <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                Export CSV
+              </button>
+            </>
+          )}
         </div>
 
         <nav aria-label="Table pagination" className="flex items-center justify-end gap-1">
@@ -550,20 +563,6 @@ export default function StudentList({
           </button>
         </nav>
       </div>
-      </section>
-
-      {onExportCsv && (
-        <div className="flex items-center justify-start">
-          <button
-            type="button"
-            onClick={onExportCsv}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200/90 bg-white px-3.5 py-2 text-xs font-semibold whitespace-nowrap text-slate-700 shadow-xs transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:outline-none"
-          >
-            <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            Export CSV
-          </button>
-        </div>
-      )}
-    </div>
+    </section>
   )
 }
