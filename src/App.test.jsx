@@ -48,7 +48,7 @@ describe('Student Management App', () => {
 
     expect(screen.getByTestId('total-students-count')).toHaveTextContent('1')
     expect(screen.getByTestId('active-departments-count')).toHaveTextContent('1')
-    expect(screen.getByRole('status')).toHaveAttribute('data-tone', 'success')
+    expect(await screen.findByText(/added rahim uddin/i)).toBeInTheDocument()
 
     const table = screen.getByRole('table')
     expect(within(table).getByText('Rahim Uddin')).toBeInTheDocument()
@@ -168,14 +168,14 @@ describe('Student Management App', () => {
     // Kamal removed after confirmation
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(screen.getByTestId('total-students-count')).toHaveTextContent('1')
-    expect(screen.getByRole('status')).toHaveAttribute('data-tone', 'danger')
+    expect(await screen.findByText(/removed kamal hossain/i)).toBeInTheDocument()
 
     await user.clear(searchInput)
     expect(screen.getByText('Karim Mia')).toBeInTheDocument()
     expect(screen.queryByText('Kamal Hossain')).not.toBeInTheDocument()
 
     // Undo restores Kamal
-    await user.click(screen.getByRole('button', { name: /undo/i }))
+    await user.click(await screen.findByRole('button', { name: /^undo$/i }))
     expect(screen.getByTestId('total-students-count')).toHaveTextContent('2')
     expect(screen.getByText('Kamal Hossain')).toBeInTheDocument()
   })
@@ -231,7 +231,7 @@ describe('Student Management App', () => {
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(screen.getByText('Mehedi Hasan Chowdhury')).toBeInTheDocument()
-    expect(screen.getByRole('status')).toHaveAttribute('data-tone', 'info')
+    expect(await screen.findByText(/updated mehedi hasan chowdhury/i)).toBeInTheDocument()
     expect(addNameInput).toHaveValue('Draft Student')
     const table = screen.getByRole('table')
     expect(within(table).getByText('Data Science')).toBeInTheDocument()
@@ -492,7 +492,7 @@ describe('Student Management App', () => {
     expect(screen.queryByRole('region', { name: /bulk selection actions/i })).not.toBeInTheDocument()
 
     // Bulk Undo restores all 3 deleted students in place
-    await user.click(screen.getByRole('button', { name: /undo/i }))
+    await user.click(await screen.findByRole('button', { name: /^undo$/i }))
     expect(screen.getByTestId('total-students-count')).toHaveTextContent('4')
     expect(screen.getByText('John Doe')).toBeInTheDocument()
     expect(screen.getByText('Jane Smith')).toBeInTheDocument()
@@ -516,7 +516,7 @@ describe('Student Management App', () => {
     await user.click(screen.getByRole('button', { name: /^export csv$/i }))
     expect(createUrlSpy).toHaveBeenCalledTimes(1)
     expect(clickSpy).toHaveBeenCalledTimes(1)
-    expect(screen.getByRole('status')).toHaveTextContent(/exported 4 students to csv/i)
+    expect(await screen.findByText(/exported 4 students to csv/i)).toBeInTheDocument()
 
     // Select 2 specific rows and export selected via bulk action bar
     await user.click(screen.getByRole('checkbox', { name: /select john doe/i }))
@@ -524,7 +524,7 @@ describe('Student Management App', () => {
     await user.click(screen.getByRole('button', { name: /export selected \(2\)/i }))
 
     expect(createUrlSpy).toHaveBeenCalledTimes(2)
-    expect(screen.getByRole('status')).toHaveTextContent(/exported 2 selected students to csv/i)
+    expect(await screen.findByText(/exported 2 selected students to csv/i)).toBeInTheDocument()
 
     createUrlSpy.mockRestore()
     revokeUrlSpy.mockRestore()
@@ -585,7 +585,7 @@ describe('Student Management App', () => {
     )
 
     // Undo restores all 7, then switching "Show entries" to 10 displays all 7 on Page 1
-    await user.click(screen.getByRole('button', { name: /undo/i }))
+    await user.click(await screen.findByRole('button', { name: /^undo$/i }))
     const showEntriesCombobox = screen.getByRole('combobox', { name: /show entries/i })
     await selectCustomOption(user, showEntriesCombobox, '10')
 

@@ -30,7 +30,7 @@ A clean, responsive **Student Management Application** built with **React 19**, 
 - **Frontend Library:** React 19 (`.jsx`)
 - **Build Tool:** Vite 8 (`@vitejs/plugin-react`)
 - **Styling:** Tailwind CSS v4 (`@tailwindcss/vite`)
-- **Icons:** Lucide React (`lucide-react`)
+- **Icons & Notifications:** Lucide React (`lucide-react`), Sonner (`sonner`)
 - **Testing & Quality:** Vitest, React Testing Library, User Event, JSDOM, ESLint
 
 ---

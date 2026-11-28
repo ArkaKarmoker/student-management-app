@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { CheckCircle2, Info, RotateCcw, Trash2, X } from 'lucide-react'
+import { Toaster, toast } from 'sonner'
 import DeleteConfirmModal from './components/DeleteConfirmModal'
 import EditStudentModal from './components/EditStudentModal'
 import HeaderStats from './components/HeaderStats'
@@ -10,27 +10,6 @@ import { SAMPLE_STUDENTS, STORAGE_KEY } from './constants/departments'
 import { downloadStudentsCsv, getExportFilename } from './utils/csv'
 import { createStudentId, loadStoredStudents } from './utils/validation'
 
-const NOTIFICATION_THEMES = {
-  success: {
-    container: 'border-emerald-200 bg-emerald-50 text-emerald-900',
-    iconColor: 'text-emerald-600',
-    dismissButton: 'text-emerald-600/80 hover:bg-emerald-100 hover:text-emerald-900',
-    Icon: CheckCircle2,
-  },
-  info: {
-    container: 'border-blue-200 bg-blue-50 text-blue-900',
-    iconColor: 'text-blue-600',
-    dismissButton: 'text-blue-600/80 hover:bg-blue-100 hover:text-blue-900',
-    Icon: Info,
-  },
-  danger: {
-    container: 'border-rose-200 bg-rose-50 text-rose-900',
-    iconColor: 'text-rose-600',
-    dismissButton: 'text-rose-600/80 hover:bg-rose-100 hover:text-rose-900',
-    Icon: Trash2,
-  },
-}
-
 export default function App() {
   const [students, setStudents] = useState(() => loadStoredStudents(STORAGE_KEY))
   const [searchQuery, setSearchQuery] = useState('')
@@ -40,7 +19,6 @@ export default function App() {
   const [lastClickedId, setLastClickedId] = useState(null)
   const [editingStudent, setEditingStudent] = useState(null)
   const [pendingDeleteStudents, setPendingDeleteStudents] = useState([])
-  const [notification, setNotification] = useState(null)
 
   // Save student records in LocalStorage whenever the list changes
   useEffect(() => {
@@ -50,15 +28,6 @@ export default function App() {
       // Ignore storage write issues in restricted browser contexts
     }
   }, [students])
-
-  // Auto-dismiss status notification banner
-  useEffect(() => {
-    if (!notification) return undefined
-    const timerId = setTimeout(() => {
-      setNotification(null)
-    }, 5000)
-    return () => clearTimeout(timerId)
-  }, [notification])
 
   const existingIdSet = new Set(students.map((student) => student.id))
   const activeSelectedIds = selectedIds.filter((id) => existingIdSet.has(id))
@@ -83,11 +52,7 @@ export default function App() {
       ...studentValues,
     }
     setStudents((prev) => [...prev, newStudent])
-    setNotification({
-      tone: 'success',
-      message: `Added ${newStudent.name} to the student list.`,
-      undoData: null,
-    })
+    toast.success(`Added ${newStudent.name} to the student list.`)
   }
 
   function handleUpdateStudent(studentValues) {
@@ -99,11 +64,7 @@ export default function App() {
       ),
     )
     setEditingStudent(null)
-    setNotification({
-      tone: 'info',
-      message: `Updated ${studentValues.name}'s information.`,
-      undoData: null,
-    })
+    toast.info(`Updated ${studentValues.name}'s information.`)
   }
 
   function handleToggleSelect(studentId, isShiftClick = false, orderedVisibleIds = []) {
@@ -189,39 +150,9 @@ export default function App() {
     }
   }
 
-  function handleConfirmDelete() {
-    if (pendingDeleteStudents.length === 0) return
+  function restoreDeletedEntries(entries) {
+    if (!entries?.length) return
 
-    const deleteIdSet = new Set(pendingDeleteStudents.map((student) => student.id))
-    const removedEntries = students
-      .map((student, index) => ({ student, index }))
-      .filter(({ student }) => deleteIdSet.has(student.id))
-
-    setPendingDeleteStudents([])
-    if (removedEntries.length === 0) return
-
-    setStudents((prev) => prev.filter((student) => !deleteIdSet.has(student.id)))
-    setSelectedIds((prev) => prev.filter((id) => !deleteIdSet.has(id)))
-
-    if (editingStudent && deleteIdSet.has(editingStudent.id)) {
-      setEditingStudent(null)
-    }
-
-    const removedCount = removedEntries.length
-    setNotification({
-      tone: 'danger',
-      message:
-        removedCount === 1
-          ? `Removed ${removedEntries[0].student.name}.`
-          : `Removed ${removedCount} students.`,
-      undoData: { entries: removedEntries },
-    })
-  }
-
-  function handleUndoDelete() {
-    if (!notification?.undoData?.entries?.length) return
-
-    const { entries } = notification.undoData
     const sortedEntries = [...entries].sort((a, b) => a.index - b.index)
 
     setStudents((prev) => {
@@ -241,23 +172,48 @@ export default function App() {
     })
 
     const restoredCount = sortedEntries.length
-    setNotification({
-      tone: 'success',
-      message:
-        restoredCount === 1
-          ? `Restored ${sortedEntries[0].student.name}.`
-          : `Restored ${restoredCount} students.`,
-      undoData: null,
-    })
+    toast.success(
+      restoredCount === 1
+        ? `Restored ${sortedEntries[0].student.name}.`
+        : `Restored ${restoredCount} students.`,
+    )
+  }
+
+  function handleConfirmDelete() {
+    if (pendingDeleteStudents.length === 0) return
+
+    const deleteIdSet = new Set(pendingDeleteStudents.map((student) => student.id))
+    const removedEntries = students
+      .map((student, index) => ({ student, index }))
+      .filter(({ student }) => deleteIdSet.has(student.id))
+
+    setPendingDeleteStudents([])
+    if (removedEntries.length === 0) return
+
+    setStudents((prev) => prev.filter((student) => !deleteIdSet.has(student.id)))
+    setSelectedIds((prev) => prev.filter((id) => !deleteIdSet.has(id)))
+
+    if (editingStudent && deleteIdSet.has(editingStudent.id)) {
+      setEditingStudent(null)
+    }
+
+    const removedCount = removedEntries.length
+    toast.error(
+      removedCount === 1
+        ? `Removed ${removedEntries[0].student.name}.`
+        : `Removed ${removedCount} students.`,
+      {
+        action: {
+          label: 'Undo',
+          onClick: () => restoreDeletedEntries(removedEntries),
+        },
+      },
+    )
   }
 
   function handleLoadSampleData() {
     setStudents((prev) => (prev.length === 0 ? SAMPLE_STUDENTS : prev))
-    setNotification({
-      tone: 'success',
-      message: `Loaded ${SAMPLE_STUDENTS.length} sample students.`,
-      undoData: null,
-    })
+    toast.success(`Loaded ${SAMPLE_STUDENTS.length} sample students.`)
   }
 
   function handleExportFilteredCsv() {
@@ -265,11 +221,9 @@ export default function App() {
 
     const didExport = downloadStudentsCsv(filteredStudents, getExportFilename('students'))
     if (didExport) {
-      setNotification({
-        tone: 'success',
-        message: `Exported ${filteredStudents.length} student${filteredStudents.length === 1 ? '' : 's'} to CSV.`,
-        undoData: null,
-      })
+      toast.success(
+        `Exported ${filteredStudents.length} student${filteredStudents.length === 1 ? '' : 's'} to CSV.`,
+      )
     }
   }
 
@@ -283,65 +237,26 @@ export default function App() {
       getExportFilename('selected-students'),
     )
     if (didExport) {
-      setNotification({
-        tone: 'success',
-        message: `Exported ${selectedRecords.length} selected student${selectedRecords.length === 1 ? '' : 's'} to CSV.`,
-        undoData: null,
-      })
+      toast.success(
+        `Exported ${selectedRecords.length} selected student${selectedRecords.length === 1 ? '' : 's'} to CSV.`,
+      )
     }
   }
 
-  const activeBannerTheme = notification
-    ? NOTIFICATION_THEMES[notification.tone] || NOTIFICATION_THEMES.success
-    : null
-  const BannerIcon = activeBannerTheme ? activeBannerTheme.Icon : null
-
   return (
     <div className="min-h-screen bg-slate-50">
+      <Toaster
+        position="bottom-right"
+        richColors
+        closeButton
+        toastOptions={{ duration: 4500 }}
+      />
+
       <div className="mx-auto max-w-[1360px] space-y-6 px-4 py-6 sm:px-6 sm:py-8">
         <HeaderStats
           totalStudents={students.length}
           activeDepartments={activeDepartments}
         />
-
-        {notification && activeBannerTheme && (
-          <div
-            role="status"
-            aria-live="polite"
-            data-tone={notification.tone}
-            className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm font-medium shadow-2xs ${activeBannerTheme.container}`}
-          >
-            <div className="flex items-center gap-2.5">
-              {BannerIcon && (
-                <BannerIcon
-                  className={`h-4 w-4 shrink-0 ${activeBannerTheme.iconColor}`}
-                  aria-hidden="true"
-                />
-              )}
-              <span>{notification.message}</span>
-            </div>
-            <div className="flex items-center gap-2">
-              {notification.undoData && (
-                <button
-                  type="button"
-                  onClick={handleUndoDelete}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-rose-200 bg-white px-2.5 py-1 text-xs font-semibold text-rose-700 shadow-2xs transition hover:border-rose-300 hover:bg-rose-100/70"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                  Undo
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setNotification(null)}
-                aria-label="Dismiss notification"
-                className={`flex h-6 w-6 cursor-pointer items-center justify-center rounded-md transition ${activeBannerTheme.dismissButton}`}
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-        )}
 
         <main className="flex flex-col gap-6 xl:flex-row xl:items-start">
           <div className="w-full xl:w-[340px] xl:shrink-0 xl:sticky xl:top-6">
