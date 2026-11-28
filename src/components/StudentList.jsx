@@ -207,10 +207,10 @@ export default function StudentList({
     <div
       role="region"
       aria-label="Bulk selection actions"
-      className="flex flex-wrap items-center justify-between gap-3 rounded-t-2xl border-b border-blue-100 bg-blue-50/70 px-4 py-2.5"
+      className="flex flex-col items-center gap-2.5 rounded-t-2xl border-b border-blue-100 bg-blue-50/70 px-4 py-3 md:flex-row md:flex-wrap md:justify-between md:py-2.5"
     >
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="mr-1 text-xs font-semibold text-blue-900 tabular-nums sm:text-sm">
+      <div className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 md:justify-start">
+        <span className="px-1 text-xs font-semibold text-blue-900 tabular-nums sm:text-sm md:mr-1 md:px-0">
           {selectedIds.length} student{selectedIds.length === 1 ? '' : 's'} selected
         </span>
 
@@ -237,7 +237,7 @@ export default function StudentList({
         </button>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-center gap-2 md:justify-end">
         {onBulkExport && (
           <button
             type="button"
