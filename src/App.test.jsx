@@ -115,7 +115,7 @@ describe('Student Management App', () => {
 
     expect(screen.getByText('Tanvir Ahmed')).toBeInTheDocument()
     expect(screen.queryByText('Nusrat Jahan')).not.toBeInTheDocument()
-    expect(screen.getByText(/showing 1 of 2 students/i)).toBeInTheDocument()
+    expect(screen.getByText('Showing 1 of 1 student (filtered from 2)')).toBeInTheDocument()
     expect(screen.getByTestId('total-students-count')).toHaveTextContent('2')
 
     await user.clear(searchInput)
@@ -308,13 +308,14 @@ describe('Student Management App', () => {
     expect(screen.getByText('Nusrat Jahan')).toBeInTheDocument()
     expect(screen.getByText('Tanvir Ahmed')).toBeInTheDocument()
     expect(screen.queryByText('Nayeem Islam')).not.toBeInTheDocument()
-    expect(screen.getByText(/showing 2 of 3 students/i)).toBeInTheDocument()
+    expect(screen.getByText('Showing 1–2 of 2 students (filtered from 3)')).toBeInTheDocument()
 
     // Inline Clear button appears when department filter is active and clears it on click
     const inlineClearBtn = screen.getByRole('button', { name: /^clear$/i })
     await user.click(inlineClearBtn)
     expect(deptFilter).toHaveAttribute('data-value', '')
     expect(screen.getByText('Nayeem Islam')).toBeInTheDocument()
+    expect(screen.getByText('Showing 1–3 of 3 students')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^clear$/i })).not.toBeInTheDocument()
 
     // Re-apply department filter and combine with name search
@@ -326,7 +327,7 @@ describe('Student Management App', () => {
 
     expect(screen.getByText('Nusrat Jahan')).toBeInTheDocument()
     expect(screen.queryByText('Tanvir Ahmed')).not.toBeInTheDocument()
-    expect(screen.getByText(/showing 1 of 3 students/i)).toBeInTheDocument()
+    expect(screen.getByText('Showing 1 of 1 student (filtered from 3)')).toBeInTheDocument()
 
     // Empty combined filter state
     await user.clear(searchInput)
@@ -562,11 +563,12 @@ describe('Student Management App', () => {
     expect(screen.getByText('Student 7')).toBeInTheDocument()
     expect(screen.queryByText('Student 1')).not.toBeInTheDocument()
 
-    const showEntriesCombobox = screen.getByRole('combobox', { name: /show entries/i })
+    const showEntriesCombobox = screen.getByRole('combobox', { name: /rows per page/i })
     await selectCustomOption(user, showEntriesCombobox, '10')
 
     expect(screen.getByText('Student 1')).toBeInTheDocument()
     expect(screen.getByText('Student 7')).toBeInTheDocument()
+    expect(screen.getByText('Showing 1–7 of 7 students')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /next page/i })).toBeDisabled()
 
     // Switch back to 5 entries, go to Page 2, and bulk delete Student 6 & 7 -> clamps back to Page 1

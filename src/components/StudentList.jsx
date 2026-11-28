@@ -269,6 +269,12 @@ export default function StudentList({
 
   const rangeStart = startIndex + 1
   const rangeEnd = Math.min(startIndex + paginatedStudents.length, totalFilteredCount)
+  const hasActiveFilter = searchQuery.trim().length > 0 || Boolean(selectedDepartment)
+  const rangeDisplay = rangeStart === rangeEnd ? `${rangeStart}` : `${rangeStart}–${rangeEnd}`
+  const studentNoun = totalFilteredCount === 1 ? 'student' : 'students'
+  const summaryText = `Showing ${rangeDisplay} of ${totalFilteredCount} ${studentNoun}${
+    hasActiveFilter ? ` (filtered from ${totalCount})` : ''
+  }`
   const paginationItems = getPaginationItems(safeCurrentPage, totalPages)
 
   return (
@@ -464,14 +470,14 @@ export default function StudentList({
         </table>
       </div>
 
-      {/* Pagination, Export CSV & Show Entries Footer */}
+      {/* Pagination, Export CSV & Rows Per Page Footer */}
       <div className="flex flex-col gap-3 rounded-b-2xl border-t border-slate-200 bg-slate-50/60 px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
           <div className="flex items-center gap-2">
-            <span className="font-medium text-slate-600">Show</span>
+            <span className="font-medium text-slate-600">Rows:</span>
             <div className="w-[68px]">
               <DropdownSelect
-                ariaLabel="Show entries"
+                ariaLabel="Rows per page"
                 value={String(pageSize)}
                 onChange={handlePageSizeChange}
                 options={PAGE_SIZE_OPTIONS}
@@ -480,16 +486,12 @@ export default function StudentList({
                 menuClassName="left-0 w-20"
               />
             </div>
-            <span className="font-medium text-slate-600">entries</span>
           </div>
 
           <span className="hidden h-4 w-px bg-slate-200 sm:inline-block" aria-hidden="true" />
 
-          <p className="text-xs text-slate-500 tabular-nums">
-            Showing <span className="font-semibold text-slate-700">{rangeStart}</span> to{' '}
-            <span className="font-semibold text-slate-700">{rangeEnd}</span> of{' '}
-            <span className="font-semibold text-slate-700">{totalFilteredCount}</span>{' '}
-            {totalFilteredCount === 1 ? 'entry' : 'entries'}
+          <p aria-live="polite" className="text-xs font-medium text-slate-600 tabular-nums">
+            {summaryText}
           </p>
 
           {onExportCsv && (

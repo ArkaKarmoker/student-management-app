@@ -12,12 +12,7 @@ export default function SearchBar({
   selectedDepartment,
   onDepartmentChange,
   customDepartments = [],
-  totalCount,
-  filteredCount,
 }) {
-  const hasActiveFilter =
-    searchQuery.trim().length > 0 || Boolean(selectedDepartment)
-
   const allDepartments = [
     ...DEPARTMENTS,
     ...customDepartments.filter((dept) => !DEPARTMENTS.includes(dept)),
@@ -33,7 +28,7 @@ export default function SearchBar({
   ]
 
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs md:flex-row md:items-center">
+    <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs sm:flex-row sm:items-center">
       {/* Search by Student Name */}
       <div className="relative min-w-0 flex-1">
         <Search
@@ -61,9 +56,9 @@ export default function SearchBar({
         )}
       </div>
 
-      {/* Filter by Department + Clear Option + Student Count */}
-      <div className="flex flex-wrap items-center gap-2.5 sm:flex-nowrap md:shrink-0">
-        <div className="min-w-0 flex-1 sm:w-52 sm:flex-initial lg:w-56">
+      {/* Filter by Department + Clear Option */}
+      <div className="flex items-center gap-2.5 sm:shrink-0">
+        <div className="min-w-0 flex-1 sm:w-60 sm:flex-initial">
           <DropdownSelect
             ariaLabel="Filter by department"
             value={selectedDepartment}
@@ -86,19 +81,6 @@ export default function SearchBar({
             Clear
           </button>
         )}
-
-        <div className="ml-auto flex items-center justify-end sm:ml-0 sm:border-l sm:border-slate-200 sm:py-1 sm:pl-3.5 md:shrink-0">
-          <p
-            aria-live="polite"
-            className={`text-xs font-medium whitespace-nowrap tabular-nums ${
-              hasActiveFilter ? 'text-slate-700' : 'text-slate-500'
-            }`}
-          >
-            {hasActiveFilter
-              ? `Showing ${filteredCount} of ${totalCount} student${totalCount === 1 ? '' : 's'}`
-              : `${totalCount} student${totalCount === 1 ? '' : 's'} listed`}
-          </p>
-        </div>
       </div>
     </div>
   )

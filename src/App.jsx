@@ -236,8 +236,6 @@ export default function App() {
               selectedDepartment={selectedDepartment}
               onDepartmentChange={handleDepartmentFilterChange}
               customDepartments={uniqueStudentDepartments}
-              totalCount={students.length}
-              filteredCount={filteredStudents.length}
             />
 
             <StudentList
