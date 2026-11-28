@@ -168,8 +168,8 @@ export default function StudentList({
       aria-label="Bulk selection actions"
       className="flex flex-wrap items-center justify-between gap-3 rounded-t-2xl border-b border-blue-100 bg-blue-50/70 px-4 py-2.5"
     >
-      <div className="flex flex-wrap items-center gap-2.5">
-        <span className="text-xs font-semibold text-blue-900 tabular-nums sm:text-sm">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="mr-1 text-xs font-semibold text-blue-900 tabular-nums sm:text-sm">
           {selectedIds.length} student{selectedIds.length === 1 ? '' : 's'} selected
         </span>
 
@@ -180,7 +180,7 @@ export default function StudentList({
             <button
               type="button"
               onClick={() => onSelectAllFiltered(allFilteredIds)}
-              className="cursor-pointer rounded-lg px-2 py-1 text-xs font-semibold text-blue-700 underline decoration-blue-400 underline-offset-2 transition hover:bg-blue-100/70 hover:text-blue-900"
+              className="inline-flex h-8 cursor-pointer items-center rounded-lg px-2.5 text-xs font-semibold text-blue-700 transition hover:bg-blue-100/80 hover:text-blue-900 focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:outline-none"
             >
               Select all {totalFilteredCount} students
             </button>
@@ -189,9 +189,9 @@ export default function StudentList({
         <button
           type="button"
           onClick={onClearSelection}
-          className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-slate-600 transition hover:bg-blue-100/70 hover:text-slate-900"
+          className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg px-2.5 text-xs font-medium text-slate-600 transition hover:bg-blue-100/80 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:outline-none"
         >
-          <X className="h-3.5 w-3.5" aria-hidden="true" />
+          <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           Clear selection
         </button>
       </div>
