@@ -201,7 +201,7 @@ export default function StudentList({
           <button
             type="button"
             onClick={onBulkExport}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-blue-200 bg-white px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-blue-700 shadow-2xs transition hover:border-blue-300 hover:bg-blue-50 focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:outline-none"
+            className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-blue-200 bg-white px-3 text-xs font-semibold whitespace-nowrap text-blue-700 shadow-2xs transition hover:border-blue-300 hover:bg-blue-50 focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:outline-none"
           >
             <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             Export Selected ({selectedIds.length})
@@ -211,7 +211,7 @@ export default function StudentList({
         <button
           type="button"
           onClick={onBulkDelete}
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-red-600 px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-white shadow-2xs transition hover:bg-red-700 focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-1 focus-visible:outline-none"
+          className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-red-600 bg-red-600 px-3 text-xs font-semibold whitespace-nowrap text-white shadow-2xs transition hover:border-red-700 hover:bg-red-700 focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-1 focus-visible:outline-none"
         >
           <Trash2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           Delete Selected ({selectedIds.length})
