@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App'
@@ -497,5 +497,37 @@ describe('Student Management App', () => {
     expect(screen.getByText('John Doe')).toBeInTheDocument()
     expect(screen.getByText('Jane Smith')).toBeInTheDocument()
     expect(screen.getByText('Michael Johnson')).toBeInTheDocument()
+  })
+
+  it('exports visible filtered students and selected students to CSV cleanly', async () => {
+    const createUrlSpy = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:test-export')
+    const revokeUrlSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+
+    const user = userEvent.setup()
+    render(<App />)
+
+    // Hidden when list is empty
+    expect(screen.queryByRole('button', { name: /export csv/i })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /load sample students/i }))
+
+    // Export visible students via toolbar button
+    await user.click(screen.getByRole('button', { name: /^export csv$/i }))
+    expect(createUrlSpy).toHaveBeenCalledTimes(1)
+    expect(clickSpy).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('status')).toHaveTextContent(/exported 4 students to csv/i)
+
+    // Select 2 specific rows and export selected via bulk action bar
+    await user.click(screen.getByRole('checkbox', { name: /select john doe/i }))
+    await user.click(screen.getByRole('checkbox', { name: /select jane smith/i }))
+    await user.click(screen.getByRole('button', { name: /export selected \(2\)/i }))
+
+    expect(createUrlSpy).toHaveBeenCalledTimes(2)
+    expect(screen.getByRole('status')).toHaveTextContent(/exported 2 selected students to csv/i)
+
+    createUrlSpy.mockRestore()
+    revokeUrlSpy.mockRestore()
+    clickSpy.mockRestore()
   })
 })

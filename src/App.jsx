@@ -7,6 +7,7 @@ import SearchBar from './components/SearchBar'
 import StudentForm from './components/StudentForm'
 import StudentList from './components/StudentList'
 import { SAMPLE_STUDENTS, STORAGE_KEY } from './constants/departments'
+import { downloadStudentsCsv, getExportFilename } from './utils/csv'
 import { createStudentId, loadStoredStudents } from './utils/validation'
 
 const NOTIFICATION_THEMES = {
@@ -241,6 +242,37 @@ export default function App() {
     })
   }
 
+  function handleExportFilteredCsv() {
+    if (filteredStudents.length === 0) return
+
+    const didExport = downloadStudentsCsv(filteredStudents, getExportFilename('students'))
+    if (didExport) {
+      setNotification({
+        tone: 'success',
+        message: `Exported ${filteredStudents.length} student${filteredStudents.length === 1 ? '' : 's'} to CSV.`,
+        undoData: null,
+      })
+    }
+  }
+
+  function handleExportSelectedCsv() {
+    if (activeSelectedIds.length === 0) return
+
+    const selectedSet = new Set(activeSelectedIds)
+    const selectedRecords = students.filter((student) => selectedSet.has(student.id))
+    const didExport = downloadStudentsCsv(
+      selectedRecords,
+      getExportFilename('selected-students'),
+    )
+    if (didExport) {
+      setNotification({
+        tone: 'success',
+        message: `Exported ${selectedRecords.length} selected student${selectedRecords.length === 1 ? '' : 's'} to CSV.`,
+        undoData: null,
+      })
+    }
+  }
+
   const activeBannerTheme = notification
     ? NOTIFICATION_THEMES[notification.tone] || NOTIFICATION_THEMES.success
     : null
@@ -310,6 +342,7 @@ export default function App() {
               customDepartments={uniqueStudentDepartments}
               totalCount={students.length}
               filteredCount={filteredStudents.length}
+              onExportCsv={handleExportFilteredCsv}
             />
 
             <StudentList
@@ -321,6 +354,7 @@ export default function App() {
               onToggleSelect={handleToggleSelect}
               onToggleSelectAllVisible={handleToggleSelectAllVisible}
               onClearSelection={handleClearSelection}
+              onBulkExport={handleExportSelectedCsv}
               onBulkDelete={handleRequestBulkDelete}
               onEditStudent={setEditingStudent}
               onDeleteStudent={handleRequestDelete}

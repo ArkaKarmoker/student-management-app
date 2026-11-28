@@ -1,4 +1,4 @@
-import { Search, SlidersHorizontal, X } from 'lucide-react'
+import { Download, Search, SlidersHorizontal, X } from 'lucide-react'
 import {
   DEFAULT_DOT_STYLE,
   DEPARTMENT_DOT_STYLES,
@@ -14,6 +14,7 @@ export default function SearchBar({
   customDepartments = [],
   totalCount,
   filteredCount,
+  onExportCsv,
 }) {
   const hasActiveFilter =
     searchQuery.trim().length > 0 || Boolean(selectedDepartment)
@@ -61,9 +62,9 @@ export default function SearchBar({
         )}
       </div>
 
-      {/* Filter by Department + Clear Option + Student Count */}
+      {/* Filter by Department + Clear Option + Student Count + Export CSV */}
       <div className="flex flex-wrap items-center gap-2.5 sm:flex-nowrap md:shrink-0">
-        <div className="min-w-0 flex-1 sm:w-52 sm:flex-initial lg:w-56">
+        <div className="min-w-0 flex-1 sm:w-52 sm:flex-initial">
           <DropdownSelect
             ariaLabel="Filter by department"
             value={selectedDepartment}
@@ -87,7 +88,7 @@ export default function SearchBar({
           </button>
         )}
 
-        <div className="ml-auto flex items-center justify-end sm:ml-0 sm:border-l sm:border-slate-200 sm:py-1 sm:pl-3.5 md:shrink-0">
+        <div className="ml-auto flex items-center gap-2.5 sm:ml-0 sm:border-l sm:border-slate-200 sm:py-1 sm:pl-3 md:shrink-0">
           <p
             aria-live="polite"
             className={`text-xs font-medium whitespace-nowrap tabular-nums ${
@@ -98,6 +99,17 @@ export default function SearchBar({
               ? `Showing ${filteredCount} of ${totalCount} student${totalCount === 1 ? '' : 's'}`
               : `${totalCount} student${totalCount === 1 ? '' : 's'} listed`}
           </p>
+
+          {filteredCount > 0 && onExportCsv && (
+            <button
+              type="button"
+              onClick={onExportCsv}
+              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold whitespace-nowrap text-slate-700 shadow-2xs transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:outline-none"
+            >
+              <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              Export CSV
+            </button>
+          )}
         </div>
       </div>
     </div>

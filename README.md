@@ -14,6 +14,7 @@ A clean, responsive **Student Management Application** built with **React 19**, 
 - **Responsive Design:** Desktop table layout (`>= 768px`) that cleanly adapts into stacked cards on mobile screens (`< 768px`).
 
 ### Bonus Features Included
+- **CSV Export:** Export all visible/filtered student records or specifically selected rows as an Excel-compatible UTF-8 `.csv` file with formula-injection protection.
 - **Multi-Row Selection & Bulk Delete:** Select multiple rows (with `Shift+Click` range support and filter-aware **Select All** indeterminate checkbox) to remove multiple students at once with confirmation and full batch **Undo**.
 - **Sortable Table Columns:** Clickable column headers (**Student Name**, **Email**, **Phone**, **Department**) with ascending/descending sorting indicators.
 - **Department Filtering:** Filter students by department alongside real-time name search (works independently or combined) with one-click filter reset.
@@ -50,6 +51,8 @@ src/
 ├── test/
 │   └── setup.js               # Vitest & Testing Library test environment setup
 ├── utils/
+│   ├── csv.js                 # RFC-4180 CSV builder, BOM & Blob download helper
+│   ├── csv.test.js            # Unit tests for CSV escaping and export
 │   ├── validation.js          # Form validation, ID generation & safe storage loader
 │   └── validation.test.js     # Unit tests for validation and storage helpers
 ├── App.jsx                    # Application state, derived filtering & localStorage sync
