@@ -274,7 +274,9 @@ describe('Student Management App', () => {
     render(<App />)
 
     await user.click(screen.getByRole('button', { name: /load sample students/i }))
-    expect(Number(screen.getByTestId('total-students-count').textContent)).toBeGreaterThanOrEqual(4)
+    expect(Number(screen.getByTestId('total-students-count').textContent)).toBeGreaterThanOrEqual(40)
+    // With 42 sample students and default 5 rows/page, ellipsis pagination is active immediately
+    expect(screen.getByRole('button', { name: /^page 9$/i })).toBeInTheDocument()
   })
 
   it('filters students by department and combines department filter with name search', async () => {
@@ -379,10 +381,42 @@ describe('Student Management App', () => {
   })
 
   it('sorts student columns ascending and descending like DataTables when clicking column headers', async () => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify([
+        {
+          id: 'sort-1',
+          name: 'John Doe',
+          email: 'john.doe@harvard.edu',
+          phone: '+1 617-555-0101',
+          department: 'Computer Science & Engineering',
+        },
+        {
+          id: 'sort-2',
+          name: 'Jane Smith',
+          email: 'jane.smith@stanford.edu',
+          phone: '+1 650-555-0102',
+          department: 'Data Science',
+        },
+        {
+          id: 'sort-3',
+          name: 'Michael Johnson',
+          email: 'michael.johnson@mit.edu',
+          phone: '+1 617-555-0103',
+          department: 'Business Administration',
+        },
+        {
+          id: 'sort-4',
+          name: 'Emily Davis',
+          email: 'emily.davis@berkeley.edu',
+          phone: '+1 510-555-0104',
+          department: 'Software Engineering',
+        },
+      ]),
+    )
+
     const user = userEvent.setup()
     render(<App />)
-
-    await user.click(screen.getByRole('button', { name: /load sample students/i }))
 
     const table = screen.getByRole('table')
     const nameHeader = within(table).getByRole('columnheader', { name: /student name/i })
@@ -440,10 +474,42 @@ describe('Student Management App', () => {
   })
 
   it('supports multi-row selection, select-all scoped to visible filter, and bulk delete confirmation', async () => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify([
+        {
+          id: 'sel-1',
+          name: 'John Doe',
+          email: 'john.doe@harvard.edu',
+          phone: '+1 617-555-0101',
+          department: 'Computer Science & Engineering',
+        },
+        {
+          id: 'sel-2',
+          name: 'Jane Smith',
+          email: 'jane.smith@stanford.edu',
+          phone: '+1 650-555-0102',
+          department: 'Data Science',
+        },
+        {
+          id: 'sel-3',
+          name: 'Michael Johnson',
+          email: 'michael.johnson@mit.edu',
+          phone: '+1 617-555-0103',
+          department: 'Business Administration',
+        },
+        {
+          id: 'sel-4',
+          name: 'Emily Davis',
+          email: 'emily.davis@berkeley.edu',
+          phone: '+1 510-555-0104',
+          department: 'Software Engineering',
+        },
+      ]),
+    )
+
     const user = userEvent.setup()
     render(<App />)
-
-    await user.click(screen.getByRole('button', { name: /load sample students/i }))
     expect(screen.getByTestId('total-students-count')).toHaveTextContent('4')
 
     const selectAllCheckbox = screen.getByRole('checkbox', { name: /select all students/i })
@@ -506,7 +572,7 @@ describe('Student Management App', () => {
     await user.click(screen.getByRole('button', { name: /^export csv$/i }))
     expect(createUrlSpy).toHaveBeenCalledTimes(1)
     expect(clickSpy).toHaveBeenCalledTimes(1)
-    expect(await screen.findByText(/exported 4 students to csv/i)).toBeInTheDocument()
+    expect(await screen.findByText(/exported 42 students to csv/i)).toBeInTheDocument()
 
     // Select 2 specific rows and export selected via bulk action bar
     await user.click(screen.getByRole('checkbox', { name: /select john doe/i }))
