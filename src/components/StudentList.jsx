@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import {
+  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -7,6 +8,7 @@ import {
   ChevronUp,
   Download,
   Mail,
+  Minus,
   Pencil,
   Phone,
   SearchX,
@@ -59,6 +61,52 @@ function getPaginationItems(currentPage, totalPages) {
   ]
 }
 
+function SelectionCheckbox({ checked, indeterminate = false, onChange, ariaLabel }) {
+  const inputRef = useRef(null)
+  const shiftKeyRef = useRef(false)
+
+  useEffect(() => {
+    if (inputRef.current) {
+      inputRef.current.indeterminate = indeterminate
+    }
+  }, [indeterminate])
+
+  return (
+    <span className="inline-grid h-4 w-4 shrink-0 grid-cols-1 place-items-center align-middle">
+      <input
+        ref={inputRef}
+        type="checkbox"
+        checked={checked}
+        onClick={(event) => {
+          shiftKeyRef.current = Boolean(event.shiftKey)
+        }}
+        onChange={(event) => {
+          const isShift = shiftKeyRef.current || Boolean(event.nativeEvent?.shiftKey)
+          shiftKeyRef.current = false
+          onChange(event, isShift)
+        }}
+        aria-label={ariaLabel}
+        className="col-start-1 row-start-1 m-0 h-4 w-4 cursor-pointer appearance-none rounded-[5px] border border-slate-300 bg-white shadow-2xs transition hover:border-blue-400 hover:bg-blue-50/40 checked:border-blue-600 checked:bg-blue-600 checked:hover:border-blue-700 checked:hover:bg-blue-700 indeterminate:border-blue-600 indeterminate:bg-blue-600 indeterminate:hover:border-blue-700 indeterminate:hover:bg-blue-700 focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-1 focus-visible:outline-none"
+      />
+      {indeterminate ? (
+        <Minus
+          strokeWidth={3}
+          aria-hidden="true"
+          className="pointer-events-none col-start-1 row-start-1 h-3 w-3 text-white"
+        />
+      ) : (
+        <Check
+          strokeWidth={3}
+          aria-hidden="true"
+          className={`pointer-events-none col-start-1 row-start-1 h-3 w-3 text-white transition duration-150 ${
+            checked ? 'scale-100 opacity-100' : 'scale-75 opacity-0'
+          }`}
+        />
+      )}
+    </span>
+  )
+}
+
 export default function StudentList({
   students,
   totalCount,
@@ -80,7 +128,6 @@ export default function StudentList({
 }) {
   const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' })
   const [pageSize, setPageSize] = useState(5)
-  const selectAllCheckboxRef = useRef(null)
 
   const sortedStudents = sortConfig.key
     ? [...students].sort((a, b) => {
@@ -111,12 +158,6 @@ export default function StudentList({
 
   const allFilteredSelected =
     allFilteredIds.length > 0 && allFilteredIds.every((id) => selectedIdSet.has(id))
-
-  useEffect(() => {
-    if (selectAllCheckboxRef.current) {
-      selectAllCheckboxRef.current.indeterminate = somePageSelected
-    }
-  }, [somePageSelected])
 
   function handleSort(columnKey) {
     setSortConfig((prev) => {
@@ -318,13 +359,11 @@ export default function StudentList({
           <thead className="hidden border-b border-slate-200 bg-slate-50/90 text-[11px] font-semibold tracking-wider text-slate-600 uppercase md:table-header-group">
             <tr>
               <th scope="col" className="w-10 py-3.5 pr-1 pl-4">
-                <input
-                  ref={selectAllCheckboxRef}
-                  type="checkbox"
+                <SelectionCheckbox
                   checked={allPageSelected}
+                  indeterminate={somePageSelected}
                   onChange={() => onToggleSelectAllVisible(pageVisibleIds)}
-                  aria-label="Select all students"
-                  className="h-4 w-4 cursor-pointer rounded border-slate-300 align-middle accent-blue-600 focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-1"
+                  ariaLabel="Select all students"
                 />
               </th>
               {SORTABLE_COLUMNS.map((column) => {
@@ -399,18 +438,12 @@ export default function StudentList({
                     <span className="text-xs font-medium text-slate-500 md:hidden">
                       Select student
                     </span>
-                    <input
-                      type="checkbox"
+                    <SelectionCheckbox
                       checked={isSelected}
-                      onChange={(event) =>
-                        onToggleSelect(
-                          student.id,
-                          Boolean(event.nativeEvent?.shiftKey),
-                          pageVisibleIds,
-                        )
+                      onChange={(_, isShift) =>
+                        onToggleSelect(student.id, isShift, pageVisibleIds)
                       }
-                      aria-label={`Select ${student.name}`}
-                      className="h-4 w-4 cursor-pointer rounded border-slate-300 align-middle accent-blue-600 focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-1"
+                      ariaLabel={`Select ${student.name}`}
                     />
                   </td>
 
