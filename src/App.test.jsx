@@ -373,9 +373,15 @@ describe('Student Management App', () => {
     expect(deptCombobox).toHaveAttribute('aria-expanded', 'false')
     expect(deptCombobox).toHaveAttribute('data-value', 'Software Engineering')
 
-    // Open and click outside to dismiss
+    // Open, hover another option, verify leaving the listbox clears sticky hover, then click outside
     await user.click(deptCombobox)
-    expect(screen.getByRole('listbox')).toBeInTheDocument()
+    const listbox = screen.getByRole('listbox')
+    const dataScienceOpt = within(listbox).getByRole('option', { name: 'Data Science' })
+    await user.hover(dataScienceOpt)
+    expect(dataScienceOpt).toHaveClass('bg-slate-100')
+    await user.unhover(listbox)
+    expect(dataScienceOpt).not.toHaveClass('bg-slate-100')
+    expect(deptCombobox).not.toHaveAttribute('aria-activedescendant')
     await user.click(document.body)
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
   })

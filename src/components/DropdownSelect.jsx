@@ -63,15 +63,15 @@ export default function DropdownSelect({
       setOpenUpward(spaceBelow < 270 && spaceAbove > spaceBelow)
     }
 
-    const targetIndex =
-      typeof initialIndex === 'number' && initialIndex >= 0
-        ? initialIndex
-        : selectedIndex >= 0
-          ? selectedIndex
-          : 0
+    const nextHighlight =
+      typeof initialIndex === 'number' && initialIndex >= 0 ? initialIndex : -1
+    const scrollTarget = nextHighlight >= 0 ? nextHighlight : selectedIndex
+
     setIsOpen(true)
-    setHighlightedIndex(targetIndex)
-    requestAnimationFrame(() => scrollOptionIntoView(targetIndex))
+    setHighlightedIndex(nextHighlight)
+    if (scrollTarget >= 0) {
+      requestAnimationFrame(() => scrollOptionIntoView(scrollTarget))
+    }
   }
 
   function closeMenu() {
@@ -116,7 +116,8 @@ export default function DropdownSelect({
       if (!isOpen) {
         openMenu(selectedIndex >= 0 ? selectedIndex : 0)
       } else {
-        const nextIndex = (highlightedIndex + 1) % normalizedOptions.length
+        const baseIndex = highlightedIndex >= 0 ? highlightedIndex : selectedIndex
+        const nextIndex = (baseIndex + 1) % normalizedOptions.length
         setHighlightedIndex(nextIndex)
         scrollOptionIntoView(nextIndex)
       }
@@ -128,8 +129,9 @@ export default function DropdownSelect({
       if (!isOpen) {
         openMenu(selectedIndex >= 0 ? selectedIndex : normalizedOptions.length - 1)
       } else {
+        const baseIndex = highlightedIndex >= 0 ? highlightedIndex : selectedIndex
         const prevIndex =
-          highlightedIndex <= 0 ? normalizedOptions.length - 1 : highlightedIndex - 1
+          baseIndex <= 0 ? normalizedOptions.length - 1 : baseIndex - 1
         setHighlightedIndex(prevIndex)
         scrollOptionIntoView(prevIndex)
       }
@@ -154,9 +156,11 @@ export default function DropdownSelect({
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault()
       if (!isOpen) {
-        openMenu()
+        openMenu(selectedIndex >= 0 ? selectedIndex : 0)
       } else if (highlightedIndex >= 0 && highlightedIndex < normalizedOptions.length) {
         handleSelectOption(normalizedOptions[highlightedIndex].value)
+      } else {
+        closeMenu()
       }
     }
   }
@@ -250,6 +254,7 @@ export default function DropdownSelect({
           role="listbox"
           aria-labelledby={labelId}
           aria-label={ariaLabel}
+          onMouseLeave={() => setHighlightedIndex(-1)}
           className={`absolute z-30 max-h-64 overflow-y-auto rounded-xl border border-slate-200/90 bg-white p-1.5 shadow-lg shadow-slate-900/10 [scrollbar-width:thin] ${
             openUpward ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
           } ${menuClassName}`}
@@ -268,7 +273,11 @@ export default function DropdownSelect({
                 role="option"
                 aria-selected={isSelected}
                 onMouseDown={(event) => event.preventDefault()}
-                onMouseEnter={() => setHighlightedIndex(index)}
+                onMouseMove={() => {
+                  if (highlightedIndex !== index) {
+                    setHighlightedIndex(index)
+                  }
+                }}
                 onClick={() => handleSelectOption(option.value)}
                 className={`flex cursor-pointer items-center justify-between gap-2 rounded-lg transition-colors ${
                   compact ? 'px-2.5 py-1.5 text-xs tabular-nums' : 'px-3 py-2 text-sm'
@@ -277,7 +286,7 @@ export default function DropdownSelect({
                     ? 'bg-blue-50 font-medium text-blue-700'
                     : isHighlighted
                       ? 'bg-slate-100 text-slate-900'
-                      : 'text-slate-700 hover:bg-slate-100'
+                      : 'text-slate-700'
                 }`}
               >
                 <span className="flex min-w-0 items-center gap-2.5">
