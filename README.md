@@ -18,12 +18,12 @@ A clean, responsive, and accessible **Student Management Application** built wit
 
 ## ✨ Features
 
-- **Student Registration**: Controlled form for Student Name, Email, Phone Number, and Department with field validation, email/phone format checks, and case-insensitive duplicate email prevention.
-- **Student Directory & Live Stats**: Responsive desktop table and mobile card layout with color-coded department badges, 3-state sortable columns, and real-time **Total Students** & **Total Departments** counters.
-- **Search & Department Filtering**: Instant case-insensitive name search paired with a custom keyboard-accessible department filter dropdown and one-click filter reset.
-- **Edit & Safe Deletion**: Focused modal dialog for editing student details without losing form drafts, protected by confirmation modals and non-intrusive toast notifications.
-- **Bulk Actions & CSV Export**: Custom-styled multi-row selection (`Shift+Click` range support & cross-page select-all), bulk deletion, and Excel-compatible UTF-8 `.csv` export with formula-injection protection.
-- **Pagination & Persistence**: Configurable page sizes (`5`, `10`, `25`, `50`), sliding-window pagination, one-click **Load Sample Students** (`42` demo records), and automatic `localStorage` persistence across reloads.
+- **Student Registration**: Validated form with email/phone format checks and duplicate email prevention.
+- **Student Directory & Stats**: Responsive table/card view with department badges, column sorting, and live header counters.
+- **Search & Filtering**: Instant name search combined with a keyboard-accessible department filter and quick reset.
+- **Edit & Safe Deletion**: Modal-based editing, delete confirmation dialogs, and real-time toast notifications.
+- **Bulk Actions & CSV Export**: Multi-row selection (`Shift+Click` & cross-page), bulk delete, and UTF-8 CSV export.
+- **Pagination & Persistence**: Configurable page sizes (`5–50`), smart pagination, 42 sample records, and `localStorage` sync.
 
 ---
 
