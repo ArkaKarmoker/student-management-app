@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App'
 import { STORAGE_KEY } from './constants/departments'
+import { ERROR_AUTO_DISMISS_MS } from './hooks/useAutoDismissErrors'
 
 async function selectCustomOption(user, comboboxElement, optionLabel) {
   await user.click(comboboxElement)
@@ -685,5 +686,31 @@ describe('Student Management App', () => {
     const table = screen.getByRole('table')
     const firstRowName = within(table).getAllByRole('row')[1].querySelector('td p').textContent
     expect(firstRowName).toBe('Zara Chowdhury')
+  })
+
+  it('auto-dismisses form validation warnings after the configured timeout', () => {
+    vi.useFakeTimers()
+    try {
+      render(<App />)
+
+      fireEvent.click(screen.getByRole('button', { name: /add student/i }))
+      expect(screen.getByText(/student name is required/i)).toBeInTheDocument()
+      expect(screen.getByText(/please select a department/i)).toBeInTheDocument()
+
+      act(() => {
+        vi.advanceTimersByTime(ERROR_AUTO_DISMISS_MS - 100)
+      })
+      expect(screen.getByText(/student name is required/i)).toBeInTheDocument()
+
+      act(() => {
+        vi.advanceTimersByTime(100)
+      })
+      expect(screen.queryByText(/student name is required/i)).not.toBeInTheDocument()
+      expect(screen.queryByText(/email is required/i)).not.toBeInTheDocument()
+      expect(screen.queryByText(/phone number is required/i)).not.toBeInTheDocument()
+      expect(screen.queryByText(/please select a department/i)).not.toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

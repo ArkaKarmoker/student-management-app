@@ -68,7 +68,7 @@ Open `http://localhost:5173` in your browser.
 ```bash
 npm test
 ```
-The project includes **23 automated unit and integration tests** verifying form validations, CRUD modal workflows, search and department filtering, column sorting, multi-row selection, CSV export, pagination, and `localStorage` persistence.
+The project includes **24 automated unit and integration tests** verifying form validations, CRUD modal workflows, search and department filtering, column sorting, multi-row selection, CSV export, pagination, and `localStorage` persistence.
 
 ### 6. Build for Production
 

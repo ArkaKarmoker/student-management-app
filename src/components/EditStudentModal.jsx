@@ -5,6 +5,7 @@ import {
   DEPARTMENT_DOT_STYLES,
   DEPARTMENTS,
 } from '../constants/departments'
+import { useAutoDismissErrors } from '../hooks/useAutoDismissErrors'
 import { validateStudentForm } from '../utils/validation'
 import DropdownSelect from './DropdownSelect'
 
@@ -21,6 +22,8 @@ export default function EditStudentModal({
     department: student.department,
   }))
   const [errors, setErrors] = useState({})
+
+  useAutoDismissErrors(errors, setErrors)
 
   useEffect(() => {
     function handleKeyDown(event) {

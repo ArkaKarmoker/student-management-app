@@ -5,6 +5,7 @@ import {
   DEPARTMENT_DOT_STYLES,
   DEPARTMENTS,
 } from '../constants/departments'
+import { useAutoDismissErrors } from '../hooks/useAutoDismissErrors'
 import { validateStudentForm } from '../utils/validation'
 import DropdownSelect from './DropdownSelect'
 
@@ -24,6 +25,8 @@ const DEPARTMENT_OPTIONS = DEPARTMENTS.map((dept) => ({
 export default function StudentForm({ existingStudents, onAddStudent }) {
   const [formData, setFormData] = useState(EMPTY_FORM)
   const [errors, setErrors] = useState({})
+
+  useAutoDismissErrors(errors, setErrors)
 
   function handleChange(event) {
     const { name, value } = event.target
