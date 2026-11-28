@@ -35,6 +35,7 @@ export default function App() {
   const [students, setStudents] = useState(() => loadStoredStudents(STORAGE_KEY))
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedDepartment, setSelectedDepartment] = useState('')
+  const [currentPage, setCurrentPage] = useState(1)
   const [selectedIds, setSelectedIds] = useState([])
   const [lastClickedId, setLastClickedId] = useState(null)
   const [editingStudent, setEditingStudent] = useState(null)
@@ -153,6 +154,23 @@ export default function App() {
   function handleClearSelection() {
     setSelectedIds([])
     setLastClickedId(null)
+  }
+
+  function handleSelectAllFiltered(allFilteredIds) {
+    setSelectedIds((prev) => {
+      const validPrev = prev.filter((id) => existingIdSet.has(id))
+      return [...new Set([...validPrev, ...allFilteredIds])]
+    })
+  }
+
+  function handleSearchChange(nextQuery) {
+    setSearchQuery(nextQuery)
+    setCurrentPage(1)
+  }
+
+  function handleDepartmentFilterChange(nextDepartment) {
+    setSelectedDepartment(nextDepartment)
+    setCurrentPage(1)
   }
 
   function handleRequestDelete(studentId) {
@@ -336,9 +354,9 @@ export default function App() {
           <div className="min-w-0 flex-1 space-y-4">
             <SearchBar
               searchQuery={searchQuery}
-              onSearchChange={setSearchQuery}
+              onSearchChange={handleSearchChange}
               selectedDepartment={selectedDepartment}
-              onDepartmentChange={setSelectedDepartment}
+              onDepartmentChange={handleDepartmentFilterChange}
               customDepartments={uniqueStudentDepartments}
               totalCount={students.length}
               filteredCount={filteredStudents.length}
@@ -350,9 +368,12 @@ export default function App() {
               totalCount={students.length}
               searchQuery={searchQuery}
               selectedDepartment={selectedDepartment}
+              currentPage={currentPage}
+              onPageChange={setCurrentPage}
               selectedIds={activeSelectedIds}
               onToggleSelect={handleToggleSelect}
               onToggleSelectAllVisible={handleToggleSelectAllVisible}
+              onSelectAllFiltered={handleSelectAllFiltered}
               onClearSelection={handleClearSelection}
               onBulkExport={handleExportSelectedCsv}
               onBulkDelete={handleRequestBulkDelete}

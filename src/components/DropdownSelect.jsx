@@ -14,6 +14,8 @@ export default function DropdownSelect({
   hasError = false,
   ariaDescribedBy,
   highlightActive = false,
+  compact = false,
+  showDots = true,
   menuClassName = 'left-0 right-0',
 }) {
   const [isOpen, setIsOpen] = useState(false)
@@ -195,9 +197,13 @@ export default function DropdownSelect({
         data-value={value}
         onClick={handleTriggerClick}
         onKeyDown={handleKeyDown}
-        className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-left text-sm outline-none transition ${triggerStateStyles}`}
+        className={`flex w-full cursor-pointer items-center justify-between gap-1.5 border text-left outline-none transition ${
+          compact
+            ? 'rounded-lg bg-white px-2.5 py-1.5 text-xs font-semibold tabular-nums'
+            : 'rounded-xl px-3.5 py-2.5 text-sm'
+        } ${triggerStateStyles}`}
       >
-        <span className="flex min-w-0 items-center gap-2.5">
+        <span className="flex min-w-0 items-center gap-2">
           {LeadingIcon ? (
             <LeadingIcon
               className={`h-4 w-4 shrink-0 ${
@@ -206,6 +212,7 @@ export default function DropdownSelect({
               aria-hidden="true"
             />
           ) : (
+            showDots &&
             selectedOption?.dotClass && (
               <span
                 aria-hidden="true"
@@ -263,7 +270,9 @@ export default function DropdownSelect({
                 onMouseDown={(event) => event.preventDefault()}
                 onMouseEnter={() => setHighlightedIndex(index)}
                 onClick={() => handleSelectOption(option.value)}
-                className={`flex cursor-pointer items-center justify-between gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors ${
+                className={`flex cursor-pointer items-center justify-between gap-2 rounded-lg transition-colors ${
+                  compact ? 'px-2.5 py-1.5 text-xs tabular-nums' : 'px-3 py-2 text-sm'
+                } ${
                   isSelected
                     ? 'bg-blue-50 font-medium text-blue-700'
                     : isHighlighted
@@ -272,22 +281,26 @@ export default function DropdownSelect({
                 }`}
               >
                 <span className="flex min-w-0 items-center gap-2.5">
-                  {option.dotClass ? (
-                    <span
-                      aria-hidden="true"
-                      className={`h-2 w-2 shrink-0 rounded-full ${option.dotClass}`}
-                    />
-                  ) : (
-                    <span
-                      aria-hidden="true"
-                      className="h-2 w-2 shrink-0 rounded-full border border-slate-300 bg-slate-100"
-                    />
-                  )}
+                  {showDots &&
+                    (option.dotClass ? (
+                      <span
+                        aria-hidden="true"
+                        className={`h-2 w-2 shrink-0 rounded-full ${option.dotClass}`}
+                      />
+                    ) : (
+                      <span
+                        aria-hidden="true"
+                        className="h-2 w-2 shrink-0 rounded-full border border-slate-300 bg-slate-100"
+                      />
+                    ))}
                   <span className="truncate">{option.label}</span>
                 </span>
 
                 {isSelected && (
-                  <Check className="h-4 w-4 shrink-0 text-blue-600" aria-hidden="true" />
+                  <Check
+                    className={`${compact ? 'h-3.5 w-3.5' : 'h-4 w-4'} shrink-0 text-blue-600`}
+                    aria-hidden="true"
+                  />
                 )}
               </li>
             )

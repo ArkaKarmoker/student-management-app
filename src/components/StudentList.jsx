@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ChevronsUpDown,
   ChevronUp,
   Download,
@@ -14,6 +16,7 @@ import {
   X,
 } from 'lucide-react'
 import { DEFAULT_BADGE_STYLE, DEPARTMENT_BADGE_STYLES } from '../constants/departments'
+import DropdownSelect from './DropdownSelect'
 
 const SORTABLE_COLUMNS = [
   { key: 'name', label: 'Student Name', paddingClass: 'px-3 py-3.5' },
@@ -22,14 +25,51 @@ const SORTABLE_COLUMNS = [
   { key: 'department', label: 'Department', paddingClass: 'px-3 py-3.5' },
 ]
 
+const PAGE_SIZE_OPTIONS = ['5', '10', '25', '50']
+
+function getPaginationItems(currentPage, totalPages) {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, index) => index + 1)
+  }
+
+  if (currentPage <= 4) {
+    return [1, 2, 3, 4, 5, 'ellipsis-end', totalPages]
+  }
+
+  if (currentPage >= totalPages - 3) {
+    return [
+      1,
+      'ellipsis-start',
+      totalPages - 4,
+      totalPages - 3,
+      totalPages - 2,
+      totalPages - 1,
+      totalPages,
+    ]
+  }
+
+  return [
+    1,
+    'ellipsis-start',
+    currentPage - 1,
+    currentPage,
+    currentPage + 1,
+    'ellipsis-end',
+    totalPages,
+  ]
+}
+
 export default function StudentList({
   students,
   totalCount,
   searchQuery,
   selectedDepartment = '',
+  currentPage = 1,
+  onPageChange = () => {},
   selectedIds = [],
   onToggleSelect,
   onToggleSelectAllVisible,
+  onSelectAllFiltered,
   onClearSelection,
   onBulkExport,
   onBulkDelete,
@@ -38,19 +78,44 @@ export default function StudentList({
   onLoadSampleData,
 }) {
   const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' })
+  const [pageSize, setPageSize] = useState(5)
   const selectAllCheckboxRef = useRef(null)
 
+  const sortedStudents = sortConfig.key
+    ? [...students].sort((a, b) => {
+        const valA = a[sortConfig.key] || ''
+        const valB = b[sortConfig.key] || ''
+        const comparison = valA.localeCompare(valB, undefined, {
+          numeric: true,
+          sensitivity: 'base',
+        })
+        return sortConfig.direction === 'asc' ? comparison : -comparison
+      })
+    : students
+
+  const totalFilteredCount = sortedStudents.length
+  const totalPages = Math.max(1, Math.ceil(totalFilteredCount / pageSize))
+  const safeCurrentPage = Math.min(Math.max(1, currentPage), totalPages)
+  const startIndex = (safeCurrentPage - 1) * pageSize
+  const paginatedStudents = sortedStudents.slice(startIndex, startIndex + pageSize)
+
   const selectedIdSet = new Set(selectedIds)
-  const visibleIds = students.map((student) => student.id)
-  const visibleSelectedCount = visibleIds.filter((id) => selectedIdSet.has(id)).length
-  const allVisibleSelected = students.length > 0 && visibleSelectedCount === students.length
-  const someVisibleSelected = visibleSelectedCount > 0 && !allVisibleSelected
+  const pageVisibleIds = paginatedStudents.map((student) => student.id)
+  const allFilteredIds = sortedStudents.map((student) => student.id)
+
+  const pageSelectedCount = pageVisibleIds.filter((id) => selectedIdSet.has(id)).length
+  const allPageSelected =
+    paginatedStudents.length > 0 && pageSelectedCount === paginatedStudents.length
+  const somePageSelected = pageSelectedCount > 0 && !allPageSelected
+
+  const allFilteredSelected =
+    allFilteredIds.length > 0 && allFilteredIds.every((id) => selectedIdSet.has(id))
 
   useEffect(() => {
     if (selectAllCheckboxRef.current) {
-      selectAllCheckboxRef.current.indeterminate = someVisibleSelected
+      selectAllCheckboxRef.current.indeterminate = somePageSelected
     }
-  }, [someVisibleSelected])
+  }, [somePageSelected])
 
   function handleSort(columnKey) {
     setSortConfig((prev) => {
@@ -62,6 +127,12 @@ export default function StudentList({
       }
       return { key: null, direction: 'asc' }
     })
+    onPageChange(1)
+  }
+
+  function handlePageSizeChange(nextValue) {
+    setPageSize(Number(nextValue))
+    onPageChange(1)
   }
 
   if (totalCount === 0) {
@@ -94,12 +165,26 @@ export default function StudentList({
     <div
       role="region"
       aria-label="Bulk selection actions"
-      className="flex flex-wrap items-center justify-between gap-3 border-b border-blue-100 bg-blue-50/70 px-4 py-2.5"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-t-2xl border-b border-blue-100 bg-blue-50/70 px-4 py-2.5"
     >
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-2.5">
         <span className="text-xs font-semibold text-blue-900 tabular-nums sm:text-sm">
           {selectedIds.length} student{selectedIds.length === 1 ? '' : 's'} selected
         </span>
+
+        {allPageSelected &&
+          totalFilteredCount > paginatedStudents.length &&
+          !allFilteredSelected &&
+          onSelectAllFiltered && (
+            <button
+              type="button"
+              onClick={() => onSelectAllFiltered(allFilteredIds)}
+              className="cursor-pointer rounded-lg px-2 py-1 text-xs font-semibold text-blue-700 underline decoration-blue-400 underline-offset-2 transition hover:bg-blue-100/70 hover:text-blue-900"
+            >
+              Select all {totalFilteredCount} students
+            </button>
+          )}
+
         <button
           type="button"
           onClick={onClearSelection}
@@ -167,7 +252,7 @@ export default function StudentList({
     return (
       <section
         aria-label="No matching students"
-        className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs"
+        className="rounded-2xl border border-slate-200/80 bg-white shadow-xs"
       >
         {bulkActionBar}
         <div className="px-6 py-12 text-center">
@@ -181,42 +266,36 @@ export default function StudentList({
     )
   }
 
-  const sortedStudents = sortConfig.key
-    ? [...students].sort((a, b) => {
-        const valA = a[sortConfig.key] || ''
-        const valB = b[sortConfig.key] || ''
-        const comparison = valA.localeCompare(valB, undefined, {
-          numeric: true,
-          sensitivity: 'base',
-        })
-        return sortConfig.direction === 'asc' ? comparison : -comparison
-      })
-    : students
-
-  const sortedVisibleIds = sortedStudents.map((student) => student.id)
+  const rangeStart = startIndex + 1
+  const rangeEnd = Math.min(startIndex + paginatedStudents.length, totalFilteredCount)
+  const paginationItems = getPaginationItems(safeCurrentPage, totalPages)
 
   return (
     <section
       aria-label="Student directory"
-      className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs"
+      className="rounded-2xl border border-slate-200/80 bg-white shadow-xs"
     >
       {bulkActionBar}
 
       {/* Mobile Select-All Bar */}
-      <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/70 px-4 py-2.5 md:hidden">
+      <div
+        className={`flex items-center justify-between border-b border-slate-100 bg-slate-50/70 px-4 py-2.5 md:hidden ${
+          selectedIds.length === 0 ? 'rounded-t-2xl' : ''
+        }`}
+      >
         <span className="text-xs font-medium text-slate-600">
-          {allVisibleSelected ? 'All visible students selected' : 'Select students to bulk delete'}
+          {allPageSelected ? 'All students on page selected' : 'Select students to bulk manage'}
         </span>
         <button
           type="button"
-          onClick={() => onToggleSelectAllVisible(sortedVisibleIds)}
+          onClick={() => onToggleSelectAllVisible(pageVisibleIds)}
           className="cursor-pointer text-xs font-semibold text-blue-600 transition hover:text-blue-700"
         >
-          {allVisibleSelected ? 'Deselect all' : 'Select all'}
+          {allPageSelected ? 'Deselect page' : 'Select page'}
         </button>
       </div>
 
-      <div className="overflow-x-auto">
+      <div className={`overflow-x-auto ${selectedIds.length === 0 ? 'md:rounded-t-2xl' : ''}`}>
         <table className="block w-full text-left md:table">
           <thead className="hidden border-b border-slate-200 bg-slate-50/90 text-[11px] font-semibold tracking-wider text-slate-600 uppercase md:table-header-group">
             <tr>
@@ -224,8 +303,8 @@ export default function StudentList({
                 <input
                   ref={selectAllCheckboxRef}
                   type="checkbox"
-                  checked={allVisibleSelected}
-                  onChange={() => onToggleSelectAllVisible(sortedVisibleIds)}
+                  checked={allPageSelected}
+                  onChange={() => onToggleSelectAllVisible(pageVisibleIds)}
                   aria-label="Select all students"
                   className="h-4 w-4 cursor-pointer rounded border-slate-300 align-middle accent-blue-600 focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-1"
                 />
@@ -282,7 +361,7 @@ export default function StudentList({
           </thead>
 
           <tbody className="block divide-y divide-slate-200 space-y-3 p-3 md:table-row-group md:space-y-0 md:p-0">
-            {sortedStudents.map((student) => {
+            {paginatedStudents.map((student) => {
               const isSelected = selectedIdSet.has(student.id)
               const badgeStyle =
                 DEPARTMENT_BADGE_STYLES[student.department] || DEFAULT_BADGE_STYLE
@@ -309,7 +388,7 @@ export default function StudentList({
                         onToggleSelect(
                           student.id,
                           Boolean(event.nativeEvent?.shiftKey),
-                          sortedVisibleIds,
+                          pageVisibleIds,
                         )
                       }
                       aria-label={`Select ${student.name}`}
@@ -382,6 +461,92 @@ export default function StudentList({
             })}
           </tbody>
         </table>
+      </div>
+
+      {/* Pagination & Show Entries Footer */}
+      <div className="flex flex-col gap-3 rounded-b-2xl border-t border-slate-200 bg-slate-50/60 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
+          <div className="flex items-center gap-2">
+            <span className="font-medium text-slate-600">Show</span>
+            <div className="w-[68px]">
+              <DropdownSelect
+                ariaLabel="Show entries"
+                value={String(pageSize)}
+                onChange={handlePageSizeChange}
+                options={PAGE_SIZE_OPTIONS}
+                compact
+                showDots={false}
+                menuClassName="left-0 w-20"
+              />
+            </div>
+            <span className="font-medium text-slate-600">entries</span>
+          </div>
+
+          <span className="hidden h-4 w-px bg-slate-200 sm:inline-block" aria-hidden="true" />
+
+          <p className="text-xs text-slate-500 tabular-nums">
+            Showing <span className="font-semibold text-slate-700">{rangeStart}</span> to{' '}
+            <span className="font-semibold text-slate-700">{rangeEnd}</span> of{' '}
+            <span className="font-semibold text-slate-700">{totalFilteredCount}</span>{' '}
+            {totalFilteredCount === 1 ? 'entry' : 'entries'}
+          </p>
+        </div>
+
+        <nav aria-label="Table pagination" className="flex items-center justify-end gap-1">
+          <button
+            type="button"
+            onClick={() => onPageChange(safeCurrentPage - 1)}
+            disabled={safeCurrentPage <= 1}
+            aria-label="Previous page"
+            className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-white"
+          >
+            <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className="hidden sm:inline">Previous</span>
+          </button>
+
+          {paginationItems.map((item) => {
+            if (typeof item === 'string') {
+              return (
+                <span
+                  key={item}
+                  aria-hidden="true"
+                  className="inline-flex h-8 w-7 items-center justify-center text-xs text-slate-400 select-none"
+                >
+                  &hellip;
+                </span>
+              )
+            }
+
+            const isCurrent = item === safeCurrentPage
+            return (
+              <button
+                key={item}
+                type="button"
+                onClick={() => onPageChange(item)}
+                aria-label={`Page ${item}`}
+                aria-current={isCurrent ? 'page' : undefined}
+                className={`inline-flex h-8 min-w-8 cursor-pointer items-center justify-center rounded-lg px-2 text-xs font-semibold tabular-nums transition ${
+                  isCurrent
+                    ? 'bg-blue-600 text-white shadow-2xs'
+                    : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                {item}
+              </button>
+            )
+          })}
+
+          <button
+            type="button"
+            onClick={() => onPageChange(safeCurrentPage + 1)}
+            disabled={safeCurrentPage >= totalPages}
+            aria-label="Next page"
+            className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-white"
+          >
+            <span className="hidden sm:inline">Next</span>
+            <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </nav>
       </div>
     </section>
   )

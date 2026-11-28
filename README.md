@@ -14,6 +14,7 @@ A clean, responsive **Student Management Application** built with **React 19**, 
 - **Responsive Design:** Desktop table layout (`>= 768px`) that cleanly adapts into stacked cards on mobile screens (`< 768px`).
 
 ### Bonus Features Included
+- **Pagination & Rows Per Page:** Configurable **Show entries** (`5`, `10`, `25`, `50`), range summary (`Showing X to Y of Z entries`), ellipsis-aware page controls, and automatic page clamping on filter/delete.
 - **CSV Export:** Export all visible/filtered student records or specifically selected rows as an Excel-compatible UTF-8 `.csv` file with formula-injection protection.
 - **Multi-Row Selection & Bulk Delete:** Select multiple rows (with `Shift+Click` range support and filter-aware **Select All** indeterminate checkbox) to remove multiple students at once with confirmation and full batch **Undo**.
 - **Sortable Table Columns:** Clickable column headers (**Student Name**, **Email**, **Phone**, **Department**) with ascending/descending sorting indicators.

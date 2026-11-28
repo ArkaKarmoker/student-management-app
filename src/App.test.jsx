@@ -530,4 +530,67 @@ describe('Student Management App', () => {
     revokeUrlSpy.mockRestore()
     clickSpy.mockRestore()
   })
+
+  it('paginates rows, supports Show entries page sizes, cross-page selection, and clamps pages on delete', async () => {
+    const sevenStudents = Array.from({ length: 7 }, (_, idx) => ({
+      id: `pg-stu-${idx + 1}`,
+      name: `Student ${idx + 1}`,
+      email: `student${idx + 1}@stanford.edu`,
+      phone: `+1 650-555-010${idx + 1}`,
+      department: 'Computer Science & Engineering',
+    }))
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(sevenStudents))
+
+    const user = userEvent.setup()
+    render(<App />)
+
+    // Default page size is 5 -> Page 1 shows Student 1..5, hides Student 6 & 7
+    expect(screen.getByText('Student 1')).toBeInTheDocument()
+    expect(screen.getByText('Student 5')).toBeInTheDocument()
+    expect(screen.queryByText('Student 6')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /previous page/i })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /next page/i })).toBeEnabled()
+    expect(screen.getByRole('button', { name: /^page 1$/i })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+
+    // Header checkbox selects the 5 students on Page 1 & offers cross-page "Select all 7 students"
+    await user.click(screen.getByRole('checkbox', { name: /select all students/i }))
+    expect(screen.getByText(/5 students selected/i)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /select all 7 students/i }))
+    expect(screen.getByText(/7 students selected/i)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /clear selection/i }))
+
+    // Navigate to Page 2 -> Student 6 & 7 visible
+    await user.click(screen.getByRole('button', { name: /next page/i }))
+    expect(screen.getByRole('button', { name: /^page 2$/i })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+    expect(screen.getByRole('button', { name: /next page/i })).toBeDisabled()
+    expect(screen.getByText('Student 6')).toBeInTheDocument()
+    expect(screen.getByText('Student 7')).toBeInTheDocument()
+    expect(screen.queryByText('Student 1')).not.toBeInTheDocument()
+
+    // Select all on Page 2 (Student 6 & 7) and bulk delete -> automatically clamps back to Page 1
+    await user.click(screen.getByRole('checkbox', { name: /select all students/i }))
+    await user.click(screen.getByRole('button', { name: /delete selected \(2\)/i }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^delete$/i }))
+
+    expect(screen.getByText('Student 1')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^page 1$/i })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+
+    // Undo restores all 7, then switching "Show entries" to 10 displays all 7 on Page 1
+    await user.click(screen.getByRole('button', { name: /undo/i }))
+    const showEntriesCombobox = screen.getByRole('combobox', { name: /show entries/i })
+    await selectCustomOption(user, showEntriesCombobox, '10')
+
+    expect(screen.getByText('Student 1')).toBeInTheDocument()
+    expect(screen.getByText('Student 7')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /next page/i })).toBeDisabled()
+  })
 })
